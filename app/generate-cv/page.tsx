@@ -25,7 +25,7 @@ interface FormSection {
 interface FormField {
   id: string
   label: string
-  type: "text" | "textarea" | "date" | "email" | "tel"
+  type: "text" | "textarea" | "date" | "email" | "tel" | "file"
   placeholder: string
   value: string
 }
@@ -40,12 +40,15 @@ export default function GenerateCVPage() {
   const [aiPrompt, setAiPrompt] = useState("")
   const [selectedTemplate, setSelectedTemplate] = useState<CVTemplate | null>(null)
   const [isGeneratingField, setIsGeneratingField] = useState<string | null>(null)
+  const [avatarFile, setAvatarFile] = useState<File | null>(null)
+  const [avatarPreview, setAvatarPreview] = useState<string>("")
 
   const [sections, setSections] = useState<FormSection[]>([
     {
       id: "personal",
       title: "Personal Details",
       fields: [
+        { id: "avatar", label: "Profile Picture", type: "file", placeholder: "Upload your profile picture", value: "" },
         { id: "name", label: "Full Name", type: "text", placeholder: "John Doe", value: "" },
         { id: "email", label: "Email Address", type: "email", placeholder: "john@example.com", value: "" },
         { id: "phone", label: "Phone Number", type: "tel", placeholder: "+1 (555) 123-4567", value: "" },
@@ -109,23 +112,40 @@ export default function GenerateCVPage() {
     },
   ])
 
-  const handleFieldChange = (sectionId: string, fieldId: string, value: string) => {
-    setSections((prevSections) =>
-      prevSections.map((section) => {
-        if (section.id === sectionId) {
-          return {
-            ...section,
-            fields: section.fields.map((field) => {
-              if (field.id === fieldId) {
-                return { ...field, value }
-              }
-              return field
-            }),
+  const handleFieldChange = (sectionId: string, fieldId: string, value: string | File) => {
+    if (fieldId === "avatar" && value instanceof File) {
+      if (value.size > 2 * 1024 * 1024) {
+        toast({ title: "File Too Large", description: "Profile picture must be under 2MB.", variant: "destructive" })
+        return
+      }
+      if (!value.type.startsWith("image/")) {
+        toast({ title: "Invalid File Type", description: "Please upload an image file (JPEG, PNG, etc.).", variant: "destructive" })
+        return
+      }
+      setAvatarFile(value)
+      const reader = new FileReader()
+      reader.onloadend = () => {
+        setAvatarPreview(reader.result as string)
+        setSections((prevSections) =>
+          prevSections.map((section) => {
+            if (section.id === sectionId) {
+              return { ...section, fields: section.fields.map((field) => field.id === fieldId ? { ...field, value: reader.result as string } : field) }
+            }
+            return section
+          }),
+        )
+      }
+      reader.readAsDataURL(value)
+    } else {
+      setSections((prevSections) =>
+        prevSections.map((section) => {
+          if (section.id === sectionId) {
+            return { ...section, fields: section.fields.map((field) => field.id === fieldId ? { ...field, value: value as string } : field) }
           }
-        }
-        return section
-      }),
-    )
+          return section
+        }),
+      )
+    }
   }
 
   const handleGenerateFieldContent = async (sectionId: string, fieldId: string) => {
@@ -363,111 +383,53 @@ export default function GenerateCVPage() {
   }
 
   return (
-    <main className="min-h-screen bg-gray-50 py-8">
+    <main className="min-h-screen bg-gray-50 py-8 dark:bg-gray-900 dark:text-gray-200">
       <div className="container mx-auto px-4">
         <div className="mb-8">
-          <h1 className="text-3xl font-bold">Generate Your CV</h1>
-          <p className="text-gray-600">Create a professional CV in minutes with our easy-to-use builder</p>
+          <h1 className="text-3xl font-bold dark:text-white">Generate Your CV</h1>
+          <p className="text-gray-600 dark:text-gray-400">Create a professional CV in minutes with our easy-to-use builder</p>
         </div>
 
         <Tabs value={activeTab} onValueChange={setActiveTab} className="space-y-6">
-          <TabsList className="grid w-full grid-cols-5">
-            <TabsTrigger value="cv-template" className="flex items-center gap-2">
-              <Library className="h-4 w-4" />
-              CV Template
-            </TabsTrigger>
-            <TabsTrigger value="cv-editor" className="flex items-center gap-2">
-              <FileText className="h-4 w-4" />
-              CV Editor
-            </TabsTrigger>
-            <TabsTrigger value="ai-resume-builder" className="flex items-center gap-2">
-              <Wand2 className="h-4 w-4" />
-              AI Resume Builder
-            </TabsTrigger>
-            <TabsTrigger value="proposal" className="flex items-center gap-2">
-              <FileText className="h-4 w-4" />
-              Proposal
-            </TabsTrigger>
-            <TabsTrigger value="settings" className="flex items-center gap-2">
-              <FileText className="h-4 w-4" />
-              Settings
-            </TabsTrigger>
+          <TabsList className="grid w-full grid-cols-4 bg-gray-100 dark:bg-gray-800">
+            <TabsTrigger value="cv-template" className="flex items-center gap-2 text-gray-700 dark:text-gray-300 dark:data-[state=active]:bg-gray-700 dark:data-[state=active]:text-white"><FileText className="h-4 w-4" />CV Template</TabsTrigger>
+            <TabsTrigger value="ai-resume-builder" className="flex items-center gap-2 text-gray-700 dark:text-gray-300 dark:data-[state=active]:bg-gray-700 dark:data-[state=active]:text-white"><Wand2 className="h-4 w-4" />AI Resume Builder</TabsTrigger>
+            <TabsTrigger value="proposal" className="flex items-center gap-2 text-gray-700 dark:text-gray-300 dark:data-[state=active]:bg-gray-700 dark:data-[state=active]:text-white"><FileText className="h-4 w-4" />Proposal</TabsTrigger>
+            <TabsTrigger value="settings" className="flex items-center gap-2 text-gray-700 dark:text-gray-300 dark:data-[state=active]:bg-gray-700 dark:data-[state=active]:text-white"><FileText className="h-4 w-4" />Settings</TabsTrigger>
           </TabsList>
 
           <TabsContent value="cv-template" className="space-y-6">
-            <CVTemplateLibrary onSelectTemplate={handleSelectTemplate} selectedTemplateId={selectedTemplate?.id} />
-          </TabsContent>
-
-          <TabsContent value="cv-editor" className="space-y-6">
             <div className="grid grid-cols-1 lg:grid-cols-2 gap-8">
               <div>
-                <Card>
+                <Card className="bg-white dark:bg-gray-800 dark:border-gray-700">
                   <CardHeader>
-                    <CardTitle>{sections[currentStep].title}</CardTitle>
-                    <CardDescription>
-                      Step {currentStep + 1} of {sections.length}
-                    </CardDescription>
+                    <CardTitle className="dark:text-white">{sections[currentStep].title}</CardTitle>
+                    <CardDescription className="text-gray-600 dark:text-gray-400">Step {currentStep + 1} of {sections.length}</CardDescription>
                   </CardHeader>
                   <CardContent>
                     <div className="space-y-4">
                       {sections[currentStep].fields.map((field, fieldIndex) => (
                         <div key={field.id} className="space-y-2">
-                          <div className="flex justify-between items-center">
-                            <Label htmlFor={field.id}>{field.label}</Label>
-                            <Button
-                              type="button"
-                              variant="ghost"
-                              size="sm"
-                              onClick={() => handleGenerateFieldContent(sections[currentStep].id, field.id)}
-                              disabled={isGeneratingField === field.id}
-                              className="h-8 px-2 text-xs"
-                            >
-                              {isGeneratingField === field.id ? "Generating..." : "Generate with AI"}
-                            </Button>
-                          </div>
+                          <Label htmlFor={field.id} className="dark:text-gray-200">{field.label}</Label>
                           {field.type === "textarea" ? (
-                            <Textarea
-                              id={field.id}
-                              placeholder={field.placeholder}
-                              value={field.value}
-                              onChange={(e) => handleFieldChange(sections[currentStep].id, field.id, e.target.value)}
-                              rows={4}
-                            />
+                            <Textarea id={field.id} placeholder={field.placeholder} value={field.value} onChange={(e) => handleFieldChange(sections[currentStep].id, field.id, e.target.value)} rows={4} className="bg-white dark:bg-gray-700 dark:text-gray-200 dark:border-gray-600 dark:placeholder-gray-400" />
+                          ) : field.type === "file" ? (
+                            <div className="flex items-center gap-2">
+                              <Input id={field.id} type="file" accept="image/*" onChange={(e) => handleFieldChange(sections[currentStep].id, field.id, e.target.files?.[0] || "")} className="file:mr-4 file:py-2 file:px-4 file:rounded-full file:border-0 file:text-sm file:font-semibold file:bg-teal-50 file:text-teal-700 hover:file:bg-teal-100 dark:file:bg-teal-900 dark:file:text-teal-300 dark:hover:file:bg-teal-800" />
+                              {avatarPreview && <img src={avatarPreview} alt="Avatar preview" className="w-12 h-12 rounded-full object-cover dark:border-2 dark:border-gray-600" />}
+                            </div>
                           ) : (
-                            <Input
-                              id={field.id}
-                              type={field.type}
-                              placeholder={field.placeholder}
-                              value={field.value}
-                              onChange={(e) => handleFieldChange(sections[currentStep].id, field.id, e.target.value)}
-                            />
+                            <Input id={field.id} type={field.type} placeholder={field.placeholder} value={field.value} onChange={(e) => handleFieldChange(sections[currentStep].id, field.id, e.target.value)} className="bg-white dark:bg-gray-700 dark:text-gray-200 dark:border-gray-600 dark:placeholder-gray-400" />
                           )}
                         </div>
                       ))}
-
                       {sections[currentStep].id === "experience" && (
                         <div className="pt-4">
-                          <Separator className="my-4" />
+                          <Separator className="my-4 dark:bg-gray-600" />
                           <div className="flex justify-between">
-                            <Button
-                              type="button"
-                              variant="outline"
-                              size="sm"
-                              onClick={addExperienceSection}
-                              className="flex items-center gap-1"
-                            >
-                              <Plus className="h-4 w-4" /> Add Another Experience
-                            </Button>
+                            <Button type="button" variant="outline" size="sm" onClick={addExperienceSection} className="flex items-center gap-1 dark:border-gray-600 dark:text-gray-200 dark:hover:bg-gray-700"><Plus className="h-4 w-4" /> Add Another Experience</Button>
                             {sections[currentStep].fields.length > 6 && (
-                              <Button
-                                type="button"
-                                variant="outline"
-                                size="sm"
-                                onClick={() => removeExperienceSection(1)}
-                                className="flex items-center gap-1 text-red-500 hover:text-red-600"
-                              >
-                                <Trash2 className="h-4 w-4" /> Remove Last Experience
-                              </Button>
+                              <Button type="button" variant="outline" size="sm" onClick={() => removeExperienceSection(1)} className="flex items-center gap-1 text-red-500 dark:text-red-400 dark:border-gray-600 hover:text-red-600 dark:hover:text-red-300 dark:hover:bg-gray-700"><Trash2 className="h-4 w-4" /> Remove Last Experience</Button>
                             )}
                           </div>
                         </div>
@@ -475,60 +437,27 @@ export default function GenerateCVPage() {
                     </div>
                   </CardContent>
                   <CardFooter className="flex justify-between">
-                    <Button
-                      type="button"
-                      variant="outline"
-                      onClick={handlePrevious}
-                      disabled={currentStep === 0}
-                      className="flex items-center gap-1"
-                    >
-                      <ChevronLeft className="h-4 w-4" /> Previous
-                    </Button>
+                    <Button type="button" variant="outline" onClick={handlePrevious} disabled={currentStep === 0} className="flex items-center gap-1 dark:border-gray-600 dark:text-gray-200 dark:hover:bg-gray-700"><ChevronLeft className="h-4 w-4" /> Previous</Button>
                     {currentStep < sections.length - 1 ? (
-                      <Button type="button" onClick={handleNext} className="flex items-center gap-1">
-                        Next <ChevronRight className="h-4 w-4" />
-                      </Button>
+                      <Button type="button" onClick={handleNext} className="flex items-center gap-1 bg-teal-600 hover:bg-teal-500 text-white">Next <ChevronRight className="h-4 w-4" /></Button>
                     ) : (
-                      <Button
-                        type="button"
-                        onClick={handleGenerateCV}
-                        disabled={isGenerating || !selectedTemplate}
-                        className="flex items-center gap-1"
-                      >
-                        {isGenerating ? "Generating..." : "Generate CV"}
-                      </Button>
+                      <Button type="button" onClick={handleGenerateCV} disabled={isGenerating} className="flex items-center gap-1 bg-teal-600 hover:bg-teal-500 text-white">{isGenerating ? "Generating..." : "Generate CV"}</Button>
                     )}
                   </CardFooter>
                 </Card>
               </div>
-
               <div>
-                <Card className="sticky top-8">
+                <Card className="sticky top-8 bg-white dark:bg-gray-800 dark:border-gray-700">
                   <CardHeader>
-                    <CardTitle>CV Preview</CardTitle>
-                    <CardDescription>See how your CV will look</CardDescription>
+                    <CardTitle className="dark:text-white">CV Preview</CardTitle>
+                    <CardDescription className="text-gray-600 dark:text-gray-400">See how your CV will look</CardDescription>
                   </CardHeader>
-                  <CardContent className="h-[600px] overflow-auto border rounded-md bg-white">
-                    <CVPreview data={sections} generatedCV={generatedCV} template={selectedTemplate} />
+                  <CardContent className="h-[600px] overflow-auto border rounded-md bg-white dark:bg-gray-900 dark:border-gray-600">
+                    <CVPreview data={sections} generatedCV={generatedCV} avatarPreview={avatarPreview} />
                   </CardContent>
                   <CardFooter className="flex justify-end gap-2">
-                    <Button
-                      type="button"
-                      variant="outline"
-                      onClick={handleShareCV}
-                      disabled={!generatedCV}
-                      className="flex items-center gap-1"
-                    >
-                      <Share className="h-4 w-4" /> Share
-                    </Button>
-                    <Button
-                      type="button"
-                      onClick={handleDownloadCV}
-                      disabled={!generatedCV}
-                      className="flex items-center gap-1"
-                    >
-                      <Download className="h-4 w-4" /> Download PDF
-                    </Button>
+                    <Button type="button" variant="outline" onClick={handleShareCV} disabled={!generatedCV} className="flex items-center gap-1 dark:border-gray-600 dark:text-gray-200 dark:hover:bg-gray-700"><Share className="h-4 w-4" /> Share</Button>
+                    <Button type="button" onClick={handleDownloadCV} disabled={!generatedCV} className="flex items-center gap-1 bg-teal-600 hover:bg-teal-500 text-white"><Download className="h-4 w-4" /> Download PDF</Button>
                   </CardFooter>
                 </Card>
               </div>
@@ -538,71 +467,35 @@ export default function GenerateCVPage() {
           <TabsContent value="ai-resume-builder" className="space-y-6">
             <div className="grid grid-cols-1 lg:grid-cols-2 gap-8">
               <div>
-                <Card>
+                <Card className="bg-white dark:bg-gray-800 dark:border-gray-700">
                   <CardHeader>
-                    <CardTitle>AI Resume Builder</CardTitle>
-                    <CardDescription>Let AI generate your CV based on your description</CardDescription>
+                    <CardTitle className="dark:text-white">AI Resume Builder</CardTitle>
+                    <CardDescription className="text-gray-600 dark:text-gray-400">Let AI generate your CV based on your description</CardDescription>
                   </CardHeader>
                   <CardContent>
                     <div className="space-y-4">
                       <div className="space-y-2">
-                        <Label htmlFor="ai-prompt">Describe your experience and skills</Label>
-                        <Textarea
-                          id="ai-prompt"
-                          placeholder="I'm a software engineer with 5 years of experience in React and Node.js. I've worked at companies like Acme Inc. and Tech Solutions..."
-                          value={aiPrompt}
-                          onChange={(e) => setAiPrompt(e.target.value)}
-                          rows={10}
-                        />
-                        <p className="text-xs text-gray-500">
-                          Include your work experience, education, skills, and any other relevant information. The more
-                          details you provide, the better the AI can generate your CV.
-                        </p>
+                        <Label htmlFor="ai-prompt" className="dark:text-gray-200">Describe your experience and skills</Label>
+                        <Textarea id="ai-prompt" placeholder="I'm a software engineer with 5 years of experience in React and Node.js. I've worked at companies like Acme Inc. and Tech Solutions..." value={aiPrompt} onChange={(e) => setAiPrompt(e.target.value)} rows={10} className="bg-white dark:bg-gray-700 dark:text-gray-200 dark:border-gray-600 dark:placeholder-gray-400" />
+                        <p className="text-xs text-gray-500 dark:text-gray-400">Include your work experience, education, skills, and any other relevant information. The more details you provide, the better the AI can generate your CV.</p>
                       </div>
                     </div>
                   </CardContent>
                   <CardFooter>
-                    <Button
-                      type="button"
-                      onClick={handleGenerateWithAI}
-                      disabled={isGenerating || !aiPrompt || !selectedTemplate}
-                      className="w-full flex items-center gap-1"
-                    >
-                      <Wand2 className="h-4 w-4" />
-                      {isGenerating ? "Generating..." : "Generate with AI"}
-                    </Button>
+                    <Button type="button" onClick={handleGenerateWithAI} disabled={isGenerating || !aiPrompt} className="w-full flex items-center gap-1 bg-teal-600 hover:bg-teal-500 text-white"><Wand2 className="h-4 w-4" />{isGenerating ? "Generating..." : "Generate with AI"}</Button>
                   </CardFooter>
                 </Card>
               </div>
 
               <div>
-                <Card className="sticky top-8">
+                <Card className="sticky top-8 bg-white dark:bg-gray-800 dark:border-gray-700">
                   <CardHeader>
-                    <CardTitle>CV Preview</CardTitle>
-                    <CardDescription>See how your CV will look</CardDescription>
+                    <CardTitle className="dark:text-white">CV Preview</CardTitle>
+                    <CardDescription className="text-gray-600 dark:text-gray-400">See how your CV will look</CardDescription>
                   </CardHeader>
-                  <CardContent className="h-[600px] overflow-auto border rounded-md bg-white">
-                    <CVPreview data={sections} generatedCV={generatedCV} template={selectedTemplate} />
+                  <CardContent className="h-[600px] overflow-auto border rounded-md bg-white dark:bg-gray-900 dark:border-gray-600">
+                    <CVPreview data={sections} generatedCV={generatedCV} avatarPreview={avatarPreview} />
                   </CardContent>
-                  <CardFooter className="flex justify-end gap-2">
-                    <Button
-                      type="button"
-                      variant="outline"
-                      onClick={handleShareCV}
-                      disabled={!generatedCV}
-                      className="flex items-center gap-1"
-                    >
-                      <Share className="h-4 w-4" /> Share
-                    </Button>
-                    <Button
-                      type="button"
-                      onClick={handleDownloadCV}
-                      disabled={!generatedCV}
-                      className="flex items-center gap-1"
-                    >
-                      <Download className="h-4 w-4" /> Download PDF
-                    </Button>
-                  </CardFooter>
                 </Card>
               </div>
             </div>

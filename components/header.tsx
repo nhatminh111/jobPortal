@@ -1,204 +1,200 @@
-"use client"
+"use client";
 
-import { useState, useEffect, useRef } from "react"
-import Link from "next/link"
-import { Menu, X } from "lucide-react"
-import { Button } from "@/components/ui/button"
-import { usePathname } from "next/navigation"
-import { useSession, signIn, signOut } from "next-auth/react"
-import { UserRole } from "@/types/enums"
+import { useState } from "react";
+import Link from "next/link";
+import { Search, Phone, LogOut, User } from "lucide-react";
+import { Button } from "@/components/ui/button";
+import { usePathname } from "next/navigation";
+import { ThemeToggle } from "./theme-toggle";
+import Image from "next/image";
+import JobWinnerLogo from "@/public/job-winner-logo.svg";
+import { useSession, signOut } from "next-auth/react";
+import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
+import {
+  DropdownMenu,
+  DropdownMenuContent,
+  DropdownMenuItem,
+  DropdownMenuLabel,
+  DropdownMenuSeparator,
+  DropdownMenuTrigger,
+} from "@/components/ui/dropdown-menu";
 
 export default function Header() {
-  const { data: session, status } = useSession()
-  const [isMenuOpen, setIsMenuOpen] = useState(false)
-  const pathname = usePathname()
-  const menuRef = useRef<HTMLDivElement>(null)
-  const toggleMenu = () => {
-    setIsMenuOpen(!isMenuOpen)
-  }
-  console.log("Session:", session)
-  console.log("Status:", status)
-  useEffect(() => {
-    const handleClickOutside = (event: MouseEvent) => {
-      if (menuRef.current && !menuRef.current.contains(event.target as Node)) {
-        setIsMenuOpen(false)
-      }
-    }
-    document.addEventListener("mousedown", handleClickOutside)
-    return () => {
-      document.removeEventListener("mousedown", handleClickOutside)
-    }
-  }, [])
+  const pathname = usePathname();
+  const { data: session, status } = useSession();
+
+  console.log("Session status:", status);
+  console.log("Session data:", session);
+
+  const handleLogout = async () => {
+    await signOut({ 
+      callbackUrl: "/auth/login",
+      redirect: true
+    });
+  };
 
   return (
-    <header className="bg-black text-white py-4 px-4 md:px-8 lg:px-16">
-      <div className="max-w-7xl mx-auto flex justify-between items-center">
-        <div className="flex items-center">
-          <Link href="/" className="flex items-center gap-2">
-            <div className="bg-teal-500 rounded-full w-8 h-8 flex items-center justify-center">
-              <span className="text-white font-bold">J</span>
-            </div>
-            <span className="font-bold text-xl">Job Winner</span>
-          </Link>
+    <header className="bg-white dark:bg-black border-b px-4 md:px-8">
+      <div className="flex justify-between items-center py-2 text-sm text-gray-600 dark:text-gray-300">
+        <ul className="flex space-x-6">
+          <li>
+            <Link
+              href="/"
+              className={pathname === "/" ? "text-blue-600 font-semibold" : ""}
+            >
+              Home
+            </Link>
+          </li>
+          <li>
+            <Link
+              href="/about-us"
+              className={
+                pathname === "/about-us" ? "text-blue-600 font-semibold" : ""
+              }
+            >
+              About
+            </Link>
+          </li>
+          <li>
+            <Link
+              href="/jobs"
+              className={
+                pathname === "/jobs" ? "text-blue-600 font-semibold" : ""
+              }
+            >
+             Jobs
+            </Link>
+          </li>
+          <li>
+            <Link
+              href="/dashboard/job-seeker/my-profile"
+              className={
+                pathname === "/dashboard/job-seeker/my-profile"
+                  ? "text-blue-600 font-semibold"
+                  : ""
+              }
+            >
+              Profile
+            </Link>
+          </li>
+          <li>
+            <Link
+              href="/generate-cv"
+              className={
+                pathname === "/generate-cv" ? "text-blue-600 font-semibold" : ""
+              }
+            >
+              CV Builder
+            </Link>
+          </li>
+          <li>
+            <Link
+              href="/upload-cv"
+              className={
+                pathname === "/upload-cv" ? "text-blue-600 font-semibold" : ""
+              }
+            >
+              CV Reader
+            </Link>
+          </li>
+          <li>
+            <Link
+              href="/contact-us"
+              className={
+                pathname === "/contact-us" ? "text-blue-600 font-semibold" : ""
+              }
+            >
+              Customer Supports
+            </Link>
+          </li>
+          <li>
+            <Link
+              href="/blog"
+              className={
+                pathname === "/blog" ? "text-blue-600 font-semibold" : ""
+              }
+            >
+             Blogs
+            </Link>
+          </li>
+        </ul>
+        <div className="flex items-center space-x-2">
+          <Phone className="h-4 w-4" />
+          <span className="text-xs">+84 7890135</span>
+        </div>
+      </div>
 
-          <nav className="hidden md:flex ml-10">
-            <ul className="flex space-x-8">
-              <li>
-                <Link href="/" className={`hover:text-teal-400 transition ${pathname === "/" ? "text-teal-400" : ""}`}>
-                  Home
-                </Link>
-              </li>
-              <li>
-                <Link
-                  href="/jobs"
-                  className={`hover:text-teal-400 transition ${pathname === "/jobs" ? "text-teal-400" : ""}`}
-                >
-                  Jobs
-                </Link>
-              </li>
-              <li>
-                <Link
-                  href="/about-us"
-                  className={`hover:text-teal-400 transition ${pathname === "/about-us" ? "text-teal-400" : ""}`}
-                >
-                  About Us
-                </Link>
-              </li>
-              <li>
-                <Link
-                  href="/contact-us"
-                  className={`hover:text-teal-400 transition ${pathname === "/contact-us" ? "text-teal-400" : ""}`}
-                >
-                  Contact Us
-                </Link>
-              </li>
-            </ul>
-          </nav>
+      <div className="flex items-center justify-between py-4">
+        <Link href={"/"} >
+          <div className="flex items-center space-x-2">
+            <Image
+              src={JobWinnerLogo}
+              alt="Logo"
+              className="w-6 h-6 text-blue-600"
+            />
+            <span className="text-xl font-semibold text-black dark:text-white">
+              WXS
+            </span>
+          </div>
+        </Link>
+        <div className="w-full md:w-1/2 mt-2 md:mt-0">
+          <div className="flex items-center bg-gray-100 dark:bg-gray-800 rounded-md px-3 py-2">
+            <Search className="h-4 w-4 text-gray-500 dark:text-gray-400 mr-2" />
+            <input
+              type="text"
+              placeholder="Search, test, business real test experience..."
+              className="bg-transparent focus:outline-none w-full text-sm text-black dark:text-white placeholder-gray-500 dark:placeholder-gray-400"
+            />
+          </div>
         </div>
 
-        <div className="hidden md:flex items-center space-x-4 relative" ref={menuRef}>
-          {status === "authenticated" ? (
-            <>
-              <button
-                onClick={() => setIsMenuOpen((prev) => !prev)}
-                className="w-9 h-9 rounded-full bg-white text-black flex items-center justify-center font-semibold transition duration-200 hover:ring-2 hover:ring-teal-400 hover:shadow"
-              >
-                {session?.user?.name?.charAt(0).toUpperCase() || "U"}
-              </button>
-
-              <div
-                className={`absolute right-0 top-12 bg-white text-black rounded shadow-md py-2 w-40 z-50 transform transition-all duration-200 ${isMenuOpen ? "opacity-100 scale-100 translate-y-0" : "opacity-0 scale-95 -translate-y-2 pointer-events-none"
-                  }`}
-              >
-                <Link
-                  href={
-                    session?.user?.role === UserRole.JOB_SEEKER
-                      ? "/dashboard/job-seeker/my-profile"
-                      : session?.user?.role === UserRole.RECRUITER
-                        ? "/dashboard/recruiter"
-                        : "/dashboard/admin"
-                  }
-                  className="block px-4 py-2 hover:bg-gray-100"
-                >
-                  Profile
-                </Link>
-                <Link
-                  href={
-                    session?.user?.role === UserRole.JOB_SEEKER
-                      ? "/dashboard/job-seeker/proposals"
-                      : session?.user?.role === UserRole.RECRUITER
-                        ? "/dashboard/recruiter"
-                        : "/dashboard/admin"
-                  }
-                  className="block px-4 py-2 hover:bg-gray-100"
-                >
-                  Dashboard
-                </Link>
-                <button
-                  onClick={() =>
-                    signOut({ callbackUrl: "/auth/login" })
-                  }
-                  className="block w-full text-left px-4 py-2 hover:bg-gray-100"
-                >
-                  Log out
-                </button>
-              </div>
-            </>
+        <div className="flex items-center space-x-4 mt-2 md:mt-0">
+          {status === "authenticated" && session ? (
+            <DropdownMenu>
+              <DropdownMenuTrigger asChild>
+                <Button variant="ghost" className="relative h-10 w-10 rounded-full">
+                  <Avatar className="h-10 w-10">
+                    <AvatarImage src={session.user?.image || ""} alt={session.user?.name || ""} />
+                    <AvatarFallback>{session.user?.name?.[0] || "U"}</AvatarFallback>
+                  </Avatar>
+                </Button>
+              </DropdownMenuTrigger>
+              <DropdownMenuContent className="w-56" align="end" forceMount>
+                <DropdownMenuLabel className="font-normal">
+                  <div className="flex flex-col space-y-1">
+                    <p className="text-sm font-medium leading-none">{session.user?.name}</p>
+                    <p className="text-xs leading-none text-muted-foreground">
+                      {session.user?.email}
+                    </p>
+                  </div>
+                </DropdownMenuLabel>
+                <DropdownMenuSeparator />
+                <DropdownMenuItem onClick={handleLogout}>
+                  <LogOut className="mr-2 h-4 w-4" />
+                  <span>Log out</span>
+                </DropdownMenuItem>
+              </DropdownMenuContent>
+            </DropdownMenu>
           ) : (
             <>
-              <Link href="/auth/login" className="text-white hover:text-teal-400 transition">
-                Login
+              <Link href="/auth/login">
+                <Button
+                  variant="ghost"
+                  className="text-sm text-gray-700 dark:text-white"
+                >
+                  Login
+                </Button>
               </Link>
               <Link href="/auth/register">
-                <Button className="bg-teal-500 hover:bg-teal-600">Sign Up</Button>
+                <Button className="text-sm bg-blue-500 hover:bg-blue-600 text-white">
+                  Sign up
+                </Button>
               </Link>
             </>
           )}
+          <ThemeToggle />
         </div>
-
-        <button className="md:hidden" onClick={toggleMenu}>
-          {isMenuOpen ? <X className="h-6 w-6" /> : <Menu className="h-6 w-6" />}
-        </button>
       </div>
-
-      {/* Mobile Menu */}
-      {isMenuOpen && (
-        <div className="md:hidden mt-4 pb-4">
-          <nav>
-            <ul className="flex flex-col space-y-4">
-              <li>
-                <Link
-                  href="/"
-                  className={`hover:text-teal-400 transition ${pathname === "/" ? "text-teal-400" : ""}`}
-                  onClick={() => setIsMenuOpen(false)}
-                >
-                  Home
-                </Link>
-              </li>
-              <li>
-                <Link
-                  href="/jobs"
-                  className={`hover:text-teal-400 transition ${pathname === "/jobs" ? "text-teal-400" : ""}`}
-                  onClick={() => setIsMenuOpen(false)}
-                >
-                  Jobs
-                </Link>
-              </li>
-              <li>
-                <Link
-                  href="/about-us"
-                  className={`hover:text-teal-400 transition ${pathname === "/about-us" ? "text-teal-400" : ""}`}
-                  onClick={() => setIsMenuOpen(false)}
-                >
-                  About Us
-                </Link>
-              </li>
-              <li>
-                <Link
-                  href="/contact-us"
-                  className={`hover:text-teal-400 transition ${pathname === "/contact-us" ? "text-teal-400" : ""}`}
-                  onClick={() => setIsMenuOpen(false)}
-                >
-                  Contact Us
-                </Link>
-              </li>
-            </ul>
-          </nav>
-
-          <div className="mt-6 flex flex-col space-y-4">
-            <Link
-              href="/auth/login"
-              className="text-white hover:text-teal-400 transition"
-              onClick={() => setIsMenuOpen(false)}
-            >
-              Login
-            </Link>
-            <Link href="/auth/register" onClick={() => setIsMenuOpen(false)}>
-              <Button className="bg-teal-500 hover:bg-teal-600">Sign Up</Button>
-            </Link>
-          </div>
-        </div>
-      )}
     </header>
-  )
+  );
 }

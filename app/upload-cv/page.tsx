@@ -1,47 +1,80 @@
-"use client"
+'use client'
 
-import type React from "react"
+import { useState } from 'react'
+import { motion } from 'framer-motion'
+import {
+  Upload,
+  FileText,
+  AlertCircle,
+  Loader2,
+  Briefcase,
+  Award,
+  BarChart4,
+  Lightbulb
+} from 'lucide-react'
+import { Button } from '@/components/ui/button'
+import {
+  Card,
+  CardContent,
+  CardDescription,
+  CardFooter,
+  CardHeader,
+  CardTitle
+} from '@/components/ui/card'
+import { Progress } from '@/components/ui/progress'
+import { Badge } from '@/components/ui/badge'
+import {
+  Accordion,
+  AccordionItem,
+  AccordionTrigger,
+  AccordionContent
+} from '@/components/ui/accordion'
 
-import { useState } from "react"
-import { Upload, FileText, Check, AlertCircle } from "lucide-react"
-import { Button } from "@/components/ui/button"
-import { Card, CardContent, CardDescription, CardFooter, CardHeader, CardTitle } from "@/components/ui/card"
-import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs"
-import { analyzeCV } from "@/lib/ai-cv-analyzer"
-import { Progress } from "@/components/ui/progress"
-
-export default function UploadCVPage() {
+export default function CVUploadPage() {
   const [file, setFile] = useState<File | null>(null)
+  const [result, setResult] = useState<any>(null)
   const [isUploading, setIsUploading] = useState(false)
-  const [isAnalyzing, setIsAnalyzing] = useState(false)
   const [progress, setProgress] = useState(0)
-  const [analysis, setAnalysis] = useState<any>(null)
   const [error, setError] = useState<string | null>(null)
+
+  const mockImprovements = [
+    'Add a professional summary section at the top.',
+    'Include more quantifiable achievements.',
+    'Specify job titles and dates clearly.',
+    'Include relevant certifications or training.',
+    'Improve formatting for better readability.'
+  ]
 
   const handleFileChange = (e: React.ChangeEvent<HTMLInputElement>) => {
     const selectedFile = e.target.files?.[0]
     if (selectedFile) {
-      if (
-        selectedFile.type === "application/pdf" ||
-        selectedFile.type === "application/msword" ||
-        selectedFile.type === "application/vnd.openxmlformats-officedocument.wordprocessingml.document"
-      ) {
+      if (selectedFile.type === 'application/pdf') {
         setFile(selectedFile)
         setError(null)
       } else {
-        setError("Please upload a PDF or Word document")
+        setError('Only PDF files are accepted.')
         setFile(null)
       }
     }
   }
 
+  // Helper: fetch with timeout
+  const fetchWithTimeout = (resource: string, options: RequestInit = {}, timeout = 30000): Promise<Response> => {
+    return Promise.race([
+      fetch(resource, options),
+      new Promise<Response>((_, reject) =>
+        setTimeout(() => reject(new Error('Request timed out')), timeout)
+      )
+    ]) as Promise<Response>
+  }
+
   const handleUpload = async () => {
     if (!file) return
-
     setIsUploading(true)
     setProgress(0)
+    setError(null)
+    setResult(null)
 
-    // Simulate upload progress
     const interval = setInterval(() => {
       setProgress((prev) => {
         if (prev >= 95) {
@@ -53,233 +86,202 @@ export default function UploadCVPage() {
     }, 100)
 
     try {
-      // Simulate file upload
-      await new Promise((resolve) => setTimeout(resolve, 2000))
+      const formData = new FormData()
+      formData.append('file', file)
+      const res = await fetchWithTimeout('/api/cv/process', {
+        method: 'POST',
+        body: formData
+      }, 30000) // 30s timeout
       clearInterval(interval)
       setProgress(100)
-
-      // Start CV analysis
+      if (!res.ok) {
+        const errorText = await res.text()
+        setError(`Server error: ${res.status} - ${errorText}`)
+        return
+      }
+      const data = await res.json()
+      setResult({ ...data, improvements: mockImprovements })
+      setError(null)
+    } catch (e) {
+      setError('The server is taking too long or failed to process your CV. Please try again with a different or smaller PDF, or try again later.')
+    } finally {
       setIsUploading(false)
-      setIsAnalyzing(true)
-
-      // Call AI CV analyzer
-      const result = await analyzeCV(file)
-      setAnalysis(result)
-      setIsAnalyzing(false)
-    } catch (err) {
-      setError("An error occurred during upload or analysis")
-      setIsUploading(false)
-      setIsAnalyzing(false)
-      clearInterval(interval)
     }
   }
 
   return (
-    <main className="py-12 px-4 md:px-8 lg:px-16 max-w-5xl mx-auto">
-      <h1 className="text-3xl font-bold mb-8">AI CV Analysis</h1>
+    <main className="py-12 px-4 md:px-8 max-w-3xl mx-auto">
+      <motion.h1
+        initial={{ opacity: 0, y: -10 }}
+        animate={{ opacity: 1, y: 0 }}
+        transition={{ duration: 0.4 }}
+        className="text-4xl font-extrabold mb-10 text-center tracking-tight text-gray-900 dark:text-white"
+      >
+        Upload & Analyze Your CV
+      </motion.h1>
 
-      <div className="grid grid-cols-1 md:grid-cols-2 gap-8">
-        <div>
-          <Card>
-            <CardHeader>
-              <CardTitle>Upload Your CV</CardTitle>
-              <CardDescription>
-                Our AI will analyze your CV and provide personalized job recommendations
-              </CardDescription>
-            </CardHeader>
-            <CardContent>
-              <div
-                className={`border-2 border-dashed rounded-lg p-8 text-center ${
-                  error ? "border-red-400 bg-red-50" : "border-gray-300 hover:border-teal-500"
-                }`}
-                onClick={() => document.getElementById("cv-upload")?.click()}
-              >
-                <input
-                  type="file"
-                  id="cv-upload"
-                  className="hidden"
-                  accept=".pdf,.doc,.docx"
-                  onChange={handleFileChange}
-                  disabled={isUploading || isAnalyzing}
-                />
-
-                <div className="flex flex-col items-center justify-center">
-                  {file ? (
-                    <>
-                      <FileText className="h-12 w-12 text-teal-500 mb-4" />
-                      <p className="font-medium">{file.name}</p>
-                      <p className="text-sm text-gray-500">{(file.size / 1024 / 1024).toFixed(2)} MB</p>
-                    </>
-                  ) : (
-                    <>
-                      <Upload className="h-12 w-12 text-gray-400 mb-4" />
-                      <p className="font-medium">Drag and drop your CV here</p>
-                      <p className="text-sm text-gray-500">or click to browse (PDF, DOC, DOCX)</p>
-                    </>
-                  )}
-
-                  {error && (
-                    <div className="mt-4 flex items-center text-red-500">
-                      <AlertCircle className="h-4 w-4 mr-2" />
-                      <span className="text-sm">{error}</span>
-                    </div>
-                  )}
-                </div>
-              </div>
-
-              {(isUploading || isAnalyzing) && (
-                <div className="mt-4">
-                  <p className="text-sm font-medium mb-2">{isUploading ? "Uploading..." : "Analyzing your CV..."}</p>
-                  <Progress value={progress} className="h-2" />
+      <Card className="shadow-md dark:bg-gray-900 dark:text-white">
+        <CardHeader>
+          <CardTitle>Upload Your CV</CardTitle>
+          <CardDescription className="dark:text-gray-400">
+            PDF format supported
+          </CardDescription>
+        </CardHeader>
+        <CardContent>
+          <div
+            className={`relative border-2 border-dashed rounded-xl p-8 text-center transition cursor-pointer group ${
+              error
+                ? 'border-red-400 bg-red-50 dark:border-red-500 dark:bg-red-900/10'
+                : 'border-gray-300 hover:border-blue-400 dark:border-gray-600 dark:hover:border-blue-500'
+            }`}
+            onClick={() => document.getElementById('cv-upload')?.click()}
+          >
+            <div className="absolute inset-0 bg-[radial-gradient(#f1f5f9_1px,transparent_1px)] [background-size:16px_16px] rounded-xl opacity-20 pointer-events-none" />
+            <input
+              type="file"
+              id="cv-upload"
+              className="hidden"
+              accept=".pdf"
+              onChange={handleFileChange}
+              disabled={isUploading}
+            />
+            <div className="flex flex-col items-center justify-center">
+              {file ? (
+                <>
+                  <FileText className="h-12 w-12 text-blue-500 mb-4" />
+                  <p className="font-medium dark:text-white">{file.name}</p>
+                  <p className="text-sm text-gray-500 dark:text-gray-400">
+                    {(file.size / 1024 / 1024).toFixed(2)} MB
+                  </p>
+                </>
+              ) : (
+                <>
+                  <Upload className="h-12 w-12 text-gray-400 dark:text-gray-500 mb-4" />
+                  <p className="font-medium dark:text-white">Click or drag a file to upload</p>
+                  <p className="text-sm text-gray-500 dark:text-gray-400">
+                    Accepted: PDF
+                  </p>
+                </>
+              )}
+              {error && (
+                <div className="mt-4 flex items-center text-red-500 dark:text-red-400">
+                  <AlertCircle className="h-4 w-4 mr-2" />
+                  <span className="text-sm">{error}</span>
                 </div>
               )}
-            </CardContent>
-            <CardFooter>
-              <Button onClick={handleUpload} disabled={!file || isUploading || isAnalyzing} className="w-full">
-                {isUploading ? "Uploading..." : isAnalyzing ? "Analyzing..." : "Analyze CV"}
-              </Button>
-            </CardFooter>
-          </Card>
-        </div>
+            </div>
+          </div>
 
-        <div>
-          {analysis ? (
-            <Card>
-              <CardHeader>
-                <CardTitle>CV Analysis Results</CardTitle>
-                <CardDescription>Here's what our AI found in your CV</CardDescription>
-              </CardHeader>
-              <CardContent>
-                <Tabs defaultValue="skills">
-                  <TabsList className="grid grid-cols-3 mb-4">
-                    <TabsTrigger value="skills">Skills</TabsTrigger>
-                    <TabsTrigger value="matches">Job Matches</TabsTrigger>
-                    <TabsTrigger value="improvements">Improvements</TabsTrigger>
-                  </TabsList>
-
-                  <TabsContent value="skills">
-                    <div className="space-y-4">
-                      <h3 className="font-semibold">Key Skills Identified</h3>
-                      <div className="flex flex-wrap gap-2">
-                        {analysis.skills.map((skill: string, index: number) => (
-                          <div key={index} className="bg-teal-100 text-teal-800 px-3 py-1 rounded-full text-sm">
-                            {skill}
-                          </div>
-                        ))}
-                      </div>
-
-                      <h3 className="font-semibold mt-4">Experience Level</h3>
-                      <p>{analysis.experienceLevel}</p>
-
-                      <h3 className="font-semibold mt-4">Education</h3>
-                      <p>{analysis.education}</p>
-                    </div>
-                  </TabsContent>
-
-                  <TabsContent value="matches">
-                    <div className="space-y-4">
-                      <h3 className="font-semibold">Top Job Matches</h3>
-                      <ul className="space-y-3">
-                        {analysis.jobMatches.map((job: any, index: number) => (
-                          <li key={index} className="border rounded-lg p-3">
-                            <div className="flex justify-between">
-                              <h4 className="font-medium">{job.title}</h4>
-                              <span className="text-sm bg-green-100 text-green-800 px-2 py-1 rounded">
-                                {job.matchPercentage}% Match
-                              </span>
-                            </div>
-                            <p className="text-sm text-gray-500">{job.company}</p>
-                          </li>
-                        ))}
-                      </ul>
-                    </div>
-                  </TabsContent>
-
-                  <TabsContent value="improvements">
-                    <div className="space-y-4">
-                      <h3 className="font-semibold">Suggested Improvements</h3>
-                      <ul className="space-y-2">
-                        {analysis.improvements.map((improvement: string, index: number) => (
-                          <li key={index} className="flex items-start gap-2">
-                            <AlertCircle className="h-5 w-5 text-amber-500 mt-0.5 flex-shrink-0" />
-                            <span>{improvement}</span>
-                          </li>
-                        ))}
-                      </ul>
-
-                      <h3 className="font-semibold mt-4">Missing Skills for Target Roles</h3>
-                      <div className="flex flex-wrap gap-2">
-                        {analysis.missingSkills.map((skill: string, index: number) => (
-                          <div key={index} className="bg-gray-100 text-gray-800 px-3 py-1 rounded-full text-sm">
-                            {skill}
-                          </div>
-                        ))}
-                      </div>
-                    </div>
-                  </TabsContent>
-                </Tabs>
-              </CardContent>
-              <CardFooter className="flex justify-between">
-                <Button variant="outline">Download Report</Button>
-                <Button>Apply to Matched Jobs</Button>
-              </CardFooter>
-            </Card>
-          ) : (
-            <Card>
-              <CardHeader>
-                <CardTitle>CV Analysis Benefits</CardTitle>
-                <CardDescription>How our AI-powered CV analysis can help your job search</CardDescription>
-              </CardHeader>
-              <CardContent>
-                <ul className="space-y-4">
-                  <li className="flex items-start gap-3">
-                    <div className="bg-teal-100 p-2 rounded-full">
-                      <Check className="h-5 w-5 text-teal-600" />
-                    </div>
-                    <div>
-                      <h3 className="font-medium">Personalized Job Matches</h3>
-                      <p className="text-sm text-gray-600">
-                        Get job recommendations that match your skills and experience
-                      </p>
-                    </div>
-                  </li>
-                  <li className="flex items-start gap-3">
-                    <div className="bg-teal-100 p-2 rounded-full">
-                      <Check className="h-5 w-5 text-teal-600" />
-                    </div>
-                    <div>
-                      <h3 className="font-medium">Skills Assessment</h3>
-                      <p className="text-sm text-gray-600">
-                        Identify your key skills and how they align with job market demands
-                      </p>
-                    </div>
-                  </li>
-                  <li className="flex items-start gap-3">
-                    <div className="bg-teal-100 p-2 rounded-full">
-                      <Check className="h-5 w-5 text-teal-600" />
-                    </div>
-                    <div>
-                      <h3 className="font-medium">CV Improvement Tips</h3>
-                      <p className="text-sm text-gray-600">
-                        Get actionable suggestions to enhance your CV and stand out
-                      </p>
-                    </div>
-                  </li>
-                  <li className="flex items-start gap-3">
-                    <div className="bg-teal-100 p-2 rounded-full">
-                      <Check className="h-5 w-5 text-teal-600" />
-                    </div>
-                    <div>
-                      <h3 className="font-medium">Career Path Insights</h3>
-                      <p className="text-sm text-gray-600">Discover potential career paths based on your experience</p>
-                    </div>
-                  </li>
-                </ul>
-              </CardContent>
-            </Card>
+          {isUploading && (
+            <div className="mt-4 flex items-center gap-3">
+              <Loader2 className="animate-spin text-blue-500 h-5 w-5" />
+              <span className="text-sm font-medium dark:text-gray-300">Analyzing your CV...</span>
+            </div>
           )}
-        </div>
-      </div>
+
+          {progress === 100 && !isUploading && (
+            <motion.p
+              initial={{ opacity: 0 }}
+              animate={{ opacity: 1 }}
+              className="text-green-600 font-medium mt-4"
+            >
+              CV analyzed successfully!
+            </motion.p>
+          )}
+        </CardContent>
+        <CardFooter>
+          <Button onClick={handleUpload} disabled={!file || isUploading} className="w-full">
+            {isUploading ? 'Processing...' : 'Analyze CV'}
+          </Button>
+        </CardFooter>
+      </Card>
+
+      {result && (
+        <motion.div
+          initial={{ opacity: 0, y: 10 }}
+          animate={{ opacity: 1, y: 0 }}
+          transition={{ delay: 0.3 }}
+          className="mt-10"
+        >
+          <Accordion type="multiple" className="grid gap-6 md:grid-cols-2">
+            <AccordionItem value="skills" className="border rounded-xl shadow-sm hover:shadow-md overflow-hidden dark:border-gray-700">
+              <AccordionTrigger className="flex items-center gap-3 px-6 py-4 text-lg font-semibold hover:bg-gray-100 dark:hover:bg-gray-800 transition [&>svg:last-child]:hidden [&>svg]:rotate-0">
+                <BarChart4 className="h-5 w-5 text-blue-500 shrink-0" />
+                Skills
+              </AccordionTrigger>
+              <AccordionContent className="px-6 py-4 bg-gray-50 dark:bg-gray-900 rounded-b-xl">
+                {result.info?.skills?.length > 0 ? (
+                  <div className="flex flex-wrap gap-3">
+                    {result.info.skills.map((skill: string, idx: number) => (
+                      <Badge key={idx} variant="outline" className="px-3 py-1 text-sm hover:bg-blue-100 dark:hover:bg-blue-800 transition-colors">
+                        {skill}
+                      </Badge>
+                    ))}
+                  </div>
+                ) : (
+                  <p className="text-sm text-gray-500 dark:text-gray-400">No skills found</p>
+                )}
+              </AccordionContent>
+            </AccordionItem>
+
+            <AccordionItem value="industry" className="border rounded-xl shadow-sm hover:shadow-md overflow-hidden dark:border-gray-700">
+              <AccordionTrigger className="flex items-center gap-3 px-6 py-4 text-lg font-semibold hover:bg-gray-100 dark:hover:bg-gray-800 transition [&>svg:last-child]:hidden [&>svg]:rotate-0">
+                <Briefcase className="h-5 w-5 text-green-500 shrink-0" />
+                Career Fit
+              </AccordionTrigger>
+              <AccordionContent className="px-6 py-4 bg-gray-50 dark:bg-gray-900 rounded-b-xl">
+                {result.industry ? (
+                  <div className="dark:text-white font-semibold">{result.industry}</div>
+                ) : (
+                  <p className="text-sm text-gray-500 dark:text-gray-400">No industry identified</p>
+                )}
+              </AccordionContent>
+            </AccordionItem>
+
+            <AccordionItem value="companies" className="border rounded-xl shadow-sm hover:shadow-md overflow-hidden dark:border-gray-700">
+              <AccordionTrigger className="flex items-center gap-3 px-6 py-4 text-lg font-semibold hover:bg-gray-100 dark:hover:bg-gray-800 transition [&>svg:last-child]:hidden [&>svg]:rotate-0">
+                <Award className="h-5 w-5 text-purple-500 shrink-0" />
+                Best Employers
+              </AccordionTrigger>
+              <AccordionContent className="px-6 py-4 bg-gray-50 dark:bg-gray-900 rounded-b-xl space-y-2">
+                {result.suggestedCompanies?.length > 0 ? (
+                  result.suggestedCompanies.map((company: string, idx: number) => (
+                    <motion.div
+                      key={idx}
+                      initial={{ opacity: 0, x: -5 }}
+                      animate={{ opacity: 1, x: 0 }}
+                      transition={{ delay: 0.05 * idx }}
+                    >
+                      {company}
+                    </motion.div>
+                  ))
+                ) : (
+                  <p className="text-sm text-gray-500 dark:text-gray-400">No companies suggested</p>
+                )}
+              </AccordionContent>
+            </AccordionItem>
+
+            <AccordionItem value="improvements" className="border rounded-xl shadow-sm hover:shadow-md overflow-hidden dark:border-gray-700">
+              <AccordionTrigger className="flex items-center gap-3 px-6 py-4 text-lg font-semibold hover:bg-gray-100 dark:hover:bg-gray-800 transition [&>svg:last-child]:hidden [&>svg]:rotate-0">
+                <Lightbulb className="h-5 w-5 text-yellow-500 shrink-0" />
+                Improvements
+              </AccordionTrigger>
+              <AccordionContent className="px-6 py-4 bg-gray-50 dark:bg-gray-900 rounded-b-xl space-y-3">
+                {result.improvements.map((item: string, index: number) => (
+                  <motion.div
+                    key={index}
+                    initial={{ opacity: 0, x: -5 }}
+                    animate={{ opacity: 1, x: 0 }}
+                    transition={{ delay: 0.05 * index }}
+                  >
+                    {item}
+                  </motion.div>
+                ))}
+              </AccordionContent>
+            </AccordionItem>
+          </Accordion>
+        </motion.div>
+      )}
     </main>
   )
 }

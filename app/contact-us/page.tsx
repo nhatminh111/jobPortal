@@ -1,108 +1,78 @@
+"use client"
+
 import { Phone, Mail, Clock, MapPin } from "lucide-react"
 import ContactForm from "@/components/contact/contact-form"
 import CompanyLogos from "@/components/contact/company-logos"
 
 export default function ContactUsPage() {
   return (
-    <main className="flex flex-col min-h-screen">
-      {/* Hero Section */}
-      <section className="bg-black text-white py-16">
-        <div className="container mx-auto text-center">
-          <h1 className="text-4xl font-bold mb-4">Contact Us</h1>
-        </div>
-      </section>
-
-      {/* Contact Content */}
-      <section className="py-16">
-        <div className="container mx-auto px-4 md:px-6">
-          <div className="grid grid-cols-1 md:grid-cols-2 gap-12">
-            {/* Left Column - Contact Info */}
-            <div>
-              <h2 className="text-3xl font-bold mb-2">You Will Grow, You Will Succeed. We Promise That</h2>
-              <p className="text-gray-600 mb-8">
-                Pellentesque arcu facilisis nunc mi pham. Dignissim mattis in lectus tincidunt tincidunt ultrices. Diam
-                convallis morbi pellentesque adipiscing.
-              </p>
-
-              <div className="space-y-8">
-                {/* Phone */}
-                <div className="flex items-start gap-4">
-                  <div className="bg-teal-50 p-3 rounded-full">
-                    <Phone className="h-5 w-5 text-teal-600" />
-                  </div>
-                  <div>
-                    <h3 className="font-semibold text-lg">Call for inquiry</h3>
-                    <p className="text-gray-600">+257 388-6895</p>
-                  </div>
-                </div>
-
-                {/* Email */}
-                <div className="flex items-start gap-4">
-                  <div className="bg-teal-50 p-3 rounded-full">
-                    <Mail className="h-5 w-5 text-teal-600" />
-                  </div>
-                  <div>
-                    <h3 className="font-semibold text-lg">Send us email</h3>
-                    <p className="text-gray-600">kramulous@sbcglobal.net</p>
-                  </div>
-                </div>
-
-                {/* Hours */}
-                <div className="flex items-start gap-4">
-                  <div className="bg-teal-50 p-3 rounded-full">
-                    <Clock className="h-5 w-5 text-teal-600" />
-                  </div>
-                  <div>
-                    <h3 className="font-semibold text-lg">Opening hours</h3>
-                    <p className="text-gray-600">Mon - Fri: 10AM - 10PM</p>
-                  </div>
-                </div>
-
-                {/* Office */}
-                <div className="flex items-start gap-4">
-                  <div className="bg-teal-50 p-3 rounded-full">
-                    <MapPin className="h-5 w-5 text-teal-600" />
-                  </div>
-                  <div>
-                    <h3 className="font-semibold text-lg">Office</h3>
-                    <p className="text-gray-600">19 North Road Piscataway, NY 08854</p>
-                  </div>
-                </div>
-              </div>
+    <main className="bg-white dark:bg-gray-900 min-h-screen">
+      
+      {/* Top Info Bar */}
+      <section className="bg-gray-100 dark:bg-gray-800 py-12">
+        <div className="max-w-6xl mx-auto px-6 grid grid-cols-1 md:grid-cols-4 gap-8 text-center">
+          <div>
+            <div className="mx-auto mb-4 w-12 h-12 flex items-center justify-center rounded-full bg-teal-600 text-white">
+              <Phone className="w-5 h-5" />
             </div>
-
-            {/* Right Column - Contact Form */}
-            <div className="bg-gray-50 p-6 rounded-lg">
-              <h3 className="text-xl font-semibold mb-4">Contact Info</h3>
-              <p className="text-gray-500 mb-6">Nibh dis faucibus prom lacus tristique</p>
-
-              <ContactForm />
+            <h4 className="text-lg font-semibold text-gray-900 dark:text-white">Call</h4>
+            <p className="text-gray-600 dark:text-gray-300">+84 789013530</p>
+          </div>
+          <div>
+            <div className="mx-auto mb-4 w-12 h-12 flex items-center justify-center rounded-full bg-teal-600 text-white">
+              <Mail className="w-5 h-5" />
             </div>
+            <h4 className="text-lg font-semibold text-gray-900 dark:text-white">Email</h4>
+            <p className="text-gray-600 dark:text-gray-300">minhpnnde180487@fpt.edu.vn</p>
+          </div>
+          <div>
+            <div className="mx-auto mb-4 w-12 h-12 flex items-center justify-center rounded-full bg-teal-600 text-white">
+              <Clock className="w-5 h-5" />
+            </div>
+            <h4 className="text-lg font-semibold text-gray-900 dark:text-white">Hours</h4>
+            <p className="text-gray-600 dark:text-gray-300">Mon - Fri: 10AM - 10PM</p>
+          </div>
+          <div>
+            <div className="mx-auto mb-4 w-12 h-12 flex items-center justify-center rounded-full bg-teal-600 text-white">
+              <MapPin className="w-5 h-5" />
+            </div>
+            <h4 className="text-lg font-semibold text-gray-900 dark:text-white">Office</h4>
+            <p className="text-gray-600 dark:text-gray-300">Khu đô thị FPT City, Ngũ Hành Sơn, Da Nang</p>
           </div>
         </div>
       </section>
 
-      {/* Map Section */}
-      <section className="py-8">
-        <div className="container mx-auto px-4 md:px-6">
-          <div className="h-[300px] w-full rounded-lg overflow-hidden">
+      {/* Contact Form Full Width */}
+      <section className="py-20 bg-white dark:bg-gray-900">
+        <div className="max-w-3xl mx-auto px-6">
+          <div className="text-center mb-10">
+            <h2 className="text-3xl font-bold text-gray-900 dark:text-white">
+              Get in Touch
+            </h2>
+            <p className="text-gray-600 dark:text-gray-300 mt-2">
+              We’ll respond to your message within 24 hours.
+            </p>
+          </div>
+          <div className="bg-gray-50 dark:bg-gray-800 p-8 rounded-2xl shadow-lg">
+            <ContactForm />
+          </div>
+        </div>
+      </section>
+
+      {/* Map */}
+      <section className="py-12">
+        <div className="max-w-6xl mx-auto px-6">
+          <div className="rounded-2xl overflow-hidden shadow-md">
             <iframe
-              src="https://www.google.com/maps/embed?pb=!1m18!1m12!1m3!1d3022.9663095343077!2d-74.46059872426865!3d40.54892835343177!2m3!1f0!2f0!3f0!3m2!1i1024!2i768!4f13.1!3m3!1m2!1s0x89c3c65531ee8d1f%3A0x7a7f4a1c5a29f1e!2sPiscataway%2C%20NJ%2008854!5e0!3m2!1sen!2sus!4v1716151234567!5m2!1sen!2sus"
+              src="https://www.google.com/maps/embed?pb=!1m18!1m12!1m3!1d3835.8560693164277!2d108.2583163748419!3d15.968891042116828!2m3!1f0!2f0!3f0!3m2!1i1024!2i768!4f13.1!3m3!1m2!1s0x3142116949840599%3A0x365b35580f52e8d5!2sFPT%20University%20Danang!5e0!3m2!1sen!2s!4v1747933376121!5m2!1sen!2s"
               width="100%"
-              height="100%"
+              height="360"
               style={{ border: 0 }}
               allowFullScreen
               loading="lazy"
               referrerPolicy="no-referrer-when-downgrade"
             ></iframe>
           </div>
-        </div>
-      </section>
-
-      {/* Company Logos */}
-      <section className="py-16 border-t">
-        <div className="container mx-auto px-4 md:px-6">
-          <CompanyLogos />
         </div>
       </section>
     </main>
