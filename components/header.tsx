@@ -100,6 +100,18 @@ export default function Header() {
           </li>
           <li>
             <Link
+              href="/dashboard/recruiter"
+              className={
+                pathname === "/dashboard/recruiter"
+                  ? "text-blue-600 font-semibold"
+                  : ""
+              }
+            >
+              Dashboard
+            </Link>
+          </li>
+          <li>
+            <Link
               href="/generate-cv"
               className={
                 pathname === "/generate-cv" ? "text-blue-600 font-semibold" : ""
