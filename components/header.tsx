@@ -1,6 +1,6 @@
 "use client";
 
-import { useState } from "react";
+import { useState, useEffect } from "react";
 import Link from "next/link";
 import { Search, Phone, LogOut, User } from "lucide-react";
 import { Button } from "@/components/ui/button";
@@ -18,10 +18,31 @@ import {
   DropdownMenuSeparator,
   DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu";
+import { DEFAULT_AVATAR } from "@/constants";
+import { userService } from "@/services";
 
 export default function Header() {
   const pathname = usePathname();
   const { data: session, status } = useSession();
+
+  // State để lưu url avatar
+  const [avatarUrl, setAvatarUrl] = useState<string>(DEFAULT_AVATAR);
+
+  useEffect(() => {
+    const fetchProfileAvatar = async () => {
+      if (status === "authenticated" && session?.user?.id) {
+        try {
+          const profile = await userService.getUserProfile(session.user.id);
+          setAvatarUrl(profile.profilePicture || DEFAULT_AVATAR);
+        } catch {
+          setAvatarUrl(DEFAULT_AVATAR);
+        }
+      } else {
+        setAvatarUrl(DEFAULT_AVATAR);
+      }
+    };
+    fetchProfileAvatar();
+  }, [status, session]);
 
   console.log("Session status:", status);
   console.log("Session data:", session);
@@ -154,7 +175,7 @@ export default function Header() {
               <DropdownMenuTrigger asChild>
                 <Button variant="ghost" className="relative h-10 w-10 rounded-full">
                   <Avatar className="h-10 w-10">
-                    <AvatarImage src={session.user?.image || ""} alt={session.user?.name || ""} />
+                    <AvatarImage src={avatarUrl} alt={session.user?.name || ""} />
                     <AvatarFallback>{session.user?.name?.[0] || "U"}</AvatarFallback>
                   </Avatar>
                 </Button>

@@ -1,4 +1,5 @@
 import { NextResponse } from "next/server"
+import User from "@/models/User"
 
 // GET /api/users - Get users (requires admin authentication)
 export async function GET(request: Request) {
@@ -74,4 +75,20 @@ export async function GET(request: Request) {
     limit,
     totalPages: Math.ceil(filteredUsers.length / limit),
   })
+}
+
+export async function PUT(request: Request) {
+  try {
+    const { id, name } = await request.json();
+    if (!id || !name) {
+      return NextResponse.json({ error: "Missing id or name" }, { status: 400 });
+    }
+    const user = await User.findByIdAndUpdate(id, { name }, { new: true });
+    if (!user) {
+      return NextResponse.json({ error: "User not found" }, { status: 404 });
+    }
+    return NextResponse.json(user, { status: 200 });
+  } catch (error) {
+    return NextResponse.json({ error: "Failed to update user" }, { status: 500 });
+  }
 }

@@ -36,6 +36,7 @@ export interface Job {
   contactEmail: string
   applicationUrl?: string
   companyLogo?: string
+  image?: string
   postedDate: string
   postedDays: number
   applicationDeadline?: string

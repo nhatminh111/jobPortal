@@ -4,41 +4,32 @@ import Job from '@/models/Job'
 import { z } from "zod"
 import { jobs } from "@/lib/data"
 
-// GET /api/jobs/[id] - Get a single job by ID
-export async function GET(
-  request: Request,
-  { params }: { params: { id: string } }
-) {
+// GET /api/jobs/[id] - Get a specific job
+export async function GET(request: Request, { params }: { params: Promise<{ id: string }> }) {
   try {
     await dbConnect()
-    const job = await Job.findById(params.id)
+    const { id } = await params
+    const job = await Job.findById(id)
 
     if (!job) {
-      return NextResponse.json(
-        { error: "Job not found" },
-        { status: 404 }
-      )
+      return NextResponse.json({ error: "Job not found" }, { status: 404 })
     }
 
-    // Convert Mongoose document to plain object and transform _id to id
     const { _id, ...jobData } = job.toJSON()
     const transformedJob = { ...jobData, id: _id.toString() }
 
     return NextResponse.json(transformedJob)
   } catch (error) {
-    console.error('Error fetching job:', error)
-    return NextResponse.json(
-      { error: 'Failed to fetch job' },
-      { status: 500 }
-    )
+    console.error("Error fetching job:", error)
+    return NextResponse.json({ error: "Failed to fetch job" }, { status: 500 })
   }
 }
 
 // PUT /api/jobs/[id] - Update a job (requires authentication)
-export async function PUT(request: Request, { params }: { params: { id: string } }) {
+export async function PUT(request: Request, { params }: { params: Promise<{ id: string }> }) {
   try {
     await dbConnect()
-    const id = params.id
+    const { id } = await params
     const body = await request.json()
 
     // Validate job data (using the same schema from /api/jobs/route.ts)
@@ -63,28 +54,20 @@ export async function PUT(request: Request, { params }: { params: { id: string }
   }
 }
 
-// DELETE /api/jobs/[id] - Delete a job
-export async function DELETE(
-  request: Request,
-  { params }: { params: { id: string } }
-) {
+// DELETE /api/jobs/[id] - Delete a job (requires authentication)
+export async function DELETE(request: Request, { params }: { params: Promise<{ id: string }> }) {
   try {
     await dbConnect()
-    const job = await Job.findByIdAndDelete(params.id)
+    const { id } = await params
+    const job = await Job.findByIdAndDelete(id)
 
     if (!job) {
-      return NextResponse.json(
-        { error: "Job not found" },
-        { status: 404 }
-      )
+      return NextResponse.json({ error: "Job not found" }, { status: 404 })
     }
 
     return NextResponse.json({ message: "Job deleted successfully" })
   } catch (error) {
-    console.error('Error deleting job:', error)
-    return NextResponse.json(
-      { error: 'Failed to delete job' },
-      { status: 500 }
-    )
+    console.error("Error deleting job:", error)
+    return NextResponse.json({ error: "Failed to delete job" }, { status: 500 })
   }
 }

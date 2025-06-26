@@ -1,6 +1,6 @@
 "use client"
 
-import { useState } from "react"
+import { useState, useEffect, useRef } from "react"
 import { useRouter } from "next/navigation"
 import { Button } from "@/components/ui/button"
 import { Input } from "@/components/ui/input"
@@ -15,6 +15,10 @@ import CVTemplateLibrary from "@/components/cv/cv-template-library"
 import CVPreview from "@/components/cv/cv-preview"
 import { generateCV, generateFieldContent } from "@/services/cvService"
 import type { CVTemplate } from "@/types/interfaces"
+import { useAuth } from "@/hooks/use-auth"
+import { userService } from "@/services/userService"
+// @ts-ignore
+import html2pdf from "html2pdf.js"
 
 interface FormSection {
   id: string
@@ -33,6 +37,7 @@ interface FormField {
 export default function GenerateCVPage() {
   const router = useRouter()
   const { toast } = useToast()
+  const { user } = useAuth()
   const [activeTab, setActiveTab] = useState("cv-template")
   const [currentStep, setCurrentStep] = useState(0)
   const [isGenerating, setIsGenerating] = useState(false)
@@ -42,6 +47,10 @@ export default function GenerateCVPage() {
   const [isGeneratingField, setIsGeneratingField] = useState<string | null>(null)
   const [avatarFile, setAvatarFile] = useState<File | null>(null)
   const [avatarPreview, setAvatarPreview] = useState<string>("")
+  const [profile, setProfile] = useState<any>(null)
+  const cvPreviewRef = useRef<HTMLDivElement>(null)
+  const [canDownload, setCanDownload] = useState(false)
+  const [isExportingPDF, setIsExportingPDF] = useState(false)
 
   const [sections, setSections] = useState<FormSection[]>([
     {
@@ -112,6 +121,16 @@ export default function GenerateCVPage() {
     },
   ])
 
+  useEffect(() => {
+    if (user?.id) {
+      fetch(`/api/profiles/${user.id}`)
+        .then(res => res.json())
+        .then(data => {
+          if (data && !data.error) setProfile(data)
+        })
+    }
+  }, [user])
+
   const handleFieldChange = (sectionId: string, fieldId: string, value: string | File) => {
     if (fieldId === "avatar" && value instanceof File) {
       if (value.size > 2 * 1024 * 1024) {
@@ -153,6 +172,45 @@ export default function GenerateCVPage() {
     const field = section?.fields.find((f) => f.id === fieldId)
 
     if (!field) return
+
+    // Check profile data first
+    if (profile) {
+      let profileValue: string | undefined = undefined
+      if (sectionId === "personal") {
+        if (fieldId === "name" && profile.user?.name) profileValue = profile.user.name
+        if (fieldId === "email" && profile.user?.email) profileValue = profile.user.email
+        if (fieldId === "phone" && profile.phone) profileValue = profile.phone
+        if (fieldId === "location" && profile.location) profileValue = profile.location
+        if (fieldId === "summary" && profile.bio) profileValue = profile.bio
+        if (fieldId === "avatar" && profile.profilePicture) profileValue = profile.profilePicture
+      }
+      if (sectionId === "skills" && fieldId === "skills-list" && profile.skills?.length) profileValue = profile.skills.join(", ")
+      if (sectionId === "education" && profile.education?.length) {
+        const edu = profile.education[0]
+        if (fieldId === "degree" && edu.degree) profileValue = edu.degree
+        if (fieldId === "institution" && edu.institution) profileValue = edu.institution
+        if (fieldId === "location-edu" && edu.location) profileValue = edu.location
+        if (fieldId === "start-date-edu" && edu.startDate) profileValue = new Date(edu.startDate).toISOString().slice(0, 7)
+        if (fieldId === "end-date-edu" && edu.endDate) profileValue = new Date(edu.endDate).toISOString().slice(0, 7)
+      }
+      if (sectionId === "experience" && profile.experience?.length) {
+        const exp = profile.experience[0]
+        if (fieldId === "job-title-1" && exp.title) profileValue = exp.title
+        if (fieldId === "company-1" && exp.company) profileValue = exp.company
+        if (fieldId === "location-1" && exp.location) profileValue = exp.location
+        if (fieldId === "start-date-1" && exp.startDate) profileValue = new Date(exp.startDate).toISOString().slice(0, 7)
+        if (fieldId === "end-date-1" && exp.endDate) profileValue = new Date(exp.endDate).toISOString().slice(0, 7)
+        if (fieldId === "description-1" && exp.description) profileValue = exp.description
+      }
+      if (profileValue) {
+        handleFieldChange(sectionId, fieldId, profileValue)
+        toast({
+          title: "Filled from Profile",
+          description: `Đã lấy dữ liệu từ hồ sơ cá nhân cho trường ${field.label}.`,
+        })
+        return
+      }
+    }
 
     setIsGeneratingField(fieldId)
 
@@ -268,6 +326,9 @@ export default function GenerateCVPage() {
     }
 
     setIsGenerating(true)
+    setCanDownload(false)
+
+    const minLoading = new Promise((resolve) => setTimeout(resolve, 5000));
 
     try {
       // Format the data for CV generation
@@ -290,6 +351,16 @@ export default function GenerateCVPage() {
         title: "CV Generated Successfully",
         description: "Your CV has been generated. You can now download or share it.",
       })
+
+      const personalSection = sections.find(s => s.id === "personal");
+      const nameField = personalSection?.fields.find(f => f.id === "name");
+      const newName = nameField?.value?.trim();
+      if (user && newName && typeof user.id === 'string' && newName !== profile?.user?.name) {
+        await userService.updateUser(user.id, { name: newName });
+      }
+
+      await minLoading;
+      setCanDownload(true);
     } catch (error) {
       toast({
         title: "CV Generation Failed",
@@ -366,12 +437,22 @@ export default function GenerateCVPage() {
     }
   }
 
-  const handleDownloadCV = () => {
-    // In a real app, this would download the CV as a PDF
-    toast({
-      title: "Download Started",
-      description: "Your CV is being downloaded as a PDF.",
-    })
+  const handleDownloadCV = async () => {
+    if (!cvPreviewRef.current) return
+    setIsExportingPDF(true)
+    await new Promise((resolve) => setTimeout(resolve, 100)) // Đảm bảo re-render
+    await html2pdf()
+      .set({
+        margin: 0.5,
+        filename: "my-cv.pdf",
+        image: { type: "jpeg", quality: 0.98 },
+        html2canvas: { scale: 2 },
+        jsPDF: { unit: "in", format: "a4", orientation: "portrait" },
+        pagebreak: { mode: ["avoid-all", "css", "legacy"] },
+      })
+      .from(cvPreviewRef.current)
+      .save()
+    setIsExportingPDF(false)
   }
 
   const handleShareCV = () => {
@@ -411,16 +492,29 @@ export default function GenerateCVPage() {
                       {sections[currentStep].fields.map((field, fieldIndex) => (
                         <div key={field.id} className="space-y-2">
                           <Label htmlFor={field.id} className="dark:text-gray-200">{field.label}</Label>
-                          {field.type === "textarea" ? (
-                            <Textarea id={field.id} placeholder={field.placeholder} value={field.value} onChange={(e) => handleFieldChange(sections[currentStep].id, field.id, e.target.value)} rows={4} className="bg-white dark:bg-gray-700 dark:text-gray-200 dark:border-gray-600 dark:placeholder-gray-400" />
-                          ) : field.type === "file" ? (
-                            <div className="flex items-center gap-2">
-                              <Input id={field.id} type="file" accept="image/*" onChange={(e) => handleFieldChange(sections[currentStep].id, field.id, e.target.files?.[0] || "")} className="file:mr-4 file:py-2 file:px-4 file:rounded-full file:border-0 file:text-sm file:font-semibold file:bg-teal-50 file:text-teal-700 hover:file:bg-teal-100 dark:file:bg-teal-900 dark:file:text-teal-300 dark:hover:file:bg-teal-800" />
-                              {avatarPreview && <img src={avatarPreview} alt="Avatar preview" className="w-12 h-12 rounded-full object-cover dark:border-2 dark:border-gray-600" />}
-                            </div>
-                          ) : (
-                            <Input id={field.id} type={field.type} placeholder={field.placeholder} value={field.value} onChange={(e) => handleFieldChange(sections[currentStep].id, field.id, e.target.value)} className="bg-white dark:bg-gray-700 dark:text-gray-200 dark:border-gray-600 dark:placeholder-gray-400" />
-                          )}
+                          <div className="flex items-center gap-2">
+                            {field.type === "textarea" ? (
+                              <Textarea id={field.id} placeholder={field.placeholder} value={field.value || ""} onChange={(e) => handleFieldChange(sections[currentStep].id, field.id, e.target.value)} rows={4} className="bg-white dark:bg-gray-700 dark:text-gray-200 dark:border-gray-600 dark:placeholder-gray-400" />
+                            ) : field.type === "file" ? (
+                              <div className="flex items-center gap-2">
+                                <Input id={field.id} type="file" accept="image/*" onChange={(e) => handleFieldChange(sections[currentStep].id, field.id, e.target.files?.[0] || "")} className="file:mr-4 file:py-2 file:px-4 file:rounded-full file:border-0 file:text-sm file:font-semibold file:bg-teal-50 file:text-teal-700 hover:file:bg-teal-100 dark:file:bg-teal-900 dark:file:text-teal-300 dark:hover:file:bg-teal-800" />
+                                {avatarPreview && <img src={avatarPreview} alt="Avatar preview" className="w-12 h-12 rounded-full object-cover dark:border-2 dark:border-gray-600" />}
+                              </div>
+                            ) : (
+                              <Input id={field.id} type={field.type} placeholder={field.value ? undefined : field.placeholder} value={field.value || ""} onChange={(e) => handleFieldChange(sections[currentStep].id, field.id, e.target.value)} className="bg-white dark:bg-gray-700 dark:text-gray-200 dark:border-gray-600 dark:placeholder-gray-400" />
+                            )}
+                            {field.type !== 'file' && field.type !== 'date' && (
+                              <Button
+                                size="icon"
+                                variant="outline"
+                                onClick={() => handleGenerateFieldContent(sections[currentStep].id, field.id)}
+                                disabled={isGeneratingField === field.id}
+                                title="Generate with AI"
+                              >
+                                <Wand2 className="w-4 h-4" />
+                              </Button>
+                            )}
+                          </div>
                         </div>
                       ))}
                       {sections[currentStep].id === "experience" && (
@@ -453,11 +547,13 @@ export default function GenerateCVPage() {
                     <CardDescription className="text-gray-600 dark:text-gray-400">See how your CV will look</CardDescription>
                   </CardHeader>
                   <CardContent className="h-[600px] overflow-auto border rounded-md bg-white dark:bg-gray-900 dark:border-gray-600">
-                    <CVPreview data={sections} generatedCV={generatedCV} avatarPreview={avatarPreview} />
+                    <div ref={cvPreviewRef}>
+                      <CVPreview data={sections} generatedCV={generatedCV} avatarPreview={avatarPreview} isExportingPDF={isExportingPDF} />
+                    </div>
                   </CardContent>
                   <CardFooter className="flex justify-end gap-2">
                     <Button type="button" variant="outline" onClick={handleShareCV} disabled={!generatedCV} className="flex items-center gap-1 dark:border-gray-600 dark:text-gray-200 dark:hover:bg-gray-700"><Share className="h-4 w-4" /> Share</Button>
-                    <Button type="button" onClick={handleDownloadCV} disabled={!generatedCV} className="flex items-center gap-1 bg-teal-600 hover:bg-teal-500 text-white"><Download className="h-4 w-4" /> Download PDF</Button>
+                    <Button type="button" onClick={handleDownloadCV} className="flex items-center gap-1 bg-teal-600 hover:bg-teal-500 text-white"><Download className="h-4 w-4" /> Download PDF</Button>
                   </CardFooter>
                 </Card>
               </div>
@@ -494,7 +590,9 @@ export default function GenerateCVPage() {
                     <CardDescription className="text-gray-600 dark:text-gray-400">See how your CV will look</CardDescription>
                   </CardHeader>
                   <CardContent className="h-[600px] overflow-auto border rounded-md bg-white dark:bg-gray-900 dark:border-gray-600">
-                    <CVPreview data={sections} generatedCV={generatedCV} avatarPreview={avatarPreview} />
+                    <div ref={cvPreviewRef}>
+                      <CVPreview data={sections} generatedCV={generatedCV} avatarPreview={avatarPreview} />
+                    </div>
                   </CardContent>
                 </Card>
               </div>

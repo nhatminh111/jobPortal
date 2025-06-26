@@ -31,13 +31,18 @@ export const jobSchema = z.object({
   educationLevel: z.string().optional(),
   skills: z.array(z.string()).min(1, "At least one skill is required"),
   applicationDeadline: z.string().optional(),
-  applicationUrl: z.string().url("Invalid URL").optional(),
+  applicationUrl: z.string().optional().refine((val) => !val || val === "" || /^https?:\/\/.+/.test(val), {
+    message: "Invalid application URL"
+  }),
   contactEmail: z.string().email("Invalid email address"),
   status: z.nativeEnum(JobStatus).default(JobStatus.DRAFT).optional(),
   rejectionReason: z.string().optional(),
   isFeatured: z.boolean().optional(),
   views: z.number().default(0).optional(),
   applications: z.number().default(0).optional(),
+  image: z.string().optional().refine((val) => !val || val === "" || /^(\/|https?:\/\/)/.test(val), {
+    message: "Invalid image URL"
+  }),
   publishedAt: z.string().optional(),
   updatedAt: z.string().optional(),
 })
@@ -63,23 +68,38 @@ export const userSchema = z.object({
 
 // Profile validation schema
 export const profileSchema = z.object({
+  name: z.string().min(2, "Name must be at least 2 characters").max(100, "Name cannot exceed 100 characters"),
+  email: z.string().email("Invalid email address").optional(),
+  phone: z.string().optional(),
   title: z.string().min(2, "Title must be at least 2 characters").max(100, "Title cannot exceed 100 characters"),
-  location: z
-    .string()
-    .min(2, "Location must be at least 2 characters")
-    .max(100, "Location cannot exceed 100 characters"),
-  skills: z.array(z.string()).min(1, "At least one skill is required"),
-  experience: z.string().min(1, "Experience is required"),
-  education: z.array(
-    z.object({
-      degree: z.string().min(1, "Degree is required"),
-      institution: z.string().min(1, "Institution is required"),
-      year: z.string().min(1, "Year is required"),
-    }),
-  ),
-  bio: z.string().min(10, "Bio must be at least 10 characters"),
-  contactEmail: z.string().email("Invalid email address"),
-  isPublic: z.boolean(),
+  location: z.string().min(2, "Location must be at least 2 characters").max(100, "Location cannot exceed 100 characters"),
+  profilePicture: z.string().optional(),
+  socialLinks: z.object({
+    linkedin: z.string().optional(),
+    github: z.string().optional(),
+    twitter: z.string().optional(),
+    portfolio: z.string().optional(),
+  }).optional(),
+  skills: z.array(z.string()).optional(),
+  experience: z.array(z.object({
+    title: z.string().min(1, "Job title is required"),
+    company: z.string().min(1, "Company name is required"),
+    location: z.string().optional(),
+    startDate: z.union([z.string(), z.date()]).optional(),
+    endDate: z.union([z.string(), z.date()]).optional(),
+    description: z.string().optional(),
+  })).optional(),
+  education: z.array(z.object({
+    degree: z.string().min(1, "Degree is required"),
+    institution: z.string().min(1, "Institution is required"),
+    location: z.string().optional(),
+    startDate: z.union([z.string(), z.date()]).optional(),
+    endDate: z.union([z.string(), z.date()]).optional(),
+  })).optional(),
+  isPublic: z.boolean().optional(),
+  bio: z.string().min(10, "Bio must be at least 10 characters").optional(),
+  contactEmail: z.string().email("Invalid email address").optional(),
+  resumeUrl: z.string().optional(),
 })
 
 // Validate job data

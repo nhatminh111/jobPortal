@@ -37,6 +37,7 @@ export interface IJob extends Document {
   isFeatured: boolean
   views: number
   applications: number
+  image?: string
   createdAt: Date
   updatedAt: Date
   publishedAt?: Date
@@ -170,6 +171,10 @@ min: {
     applications: {
       type: Number,
       default: 0,
+    },
+    image: {
+      type: String,
+      trim: true,
     },
     publishedAt: {
       type: Date,

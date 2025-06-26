@@ -12,6 +12,7 @@ import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs"
 import ApplicationsTab from "@/components/dashboard/recruiter/applications-tab"
 import CandidatesTab from "@/components/dashboard/recruiter/candidates-tab"
 import AnalyticsTab from "@/components/dashboard/recruiter/analytics-tab"
+import RecruiterApplicationsList from "@/components/dashboard/recruiter/recruiter-applications-list"
 
 interface Job {
   _id: string
@@ -205,9 +206,7 @@ export default function RecruiterDashboard() {
               </CardDescription>
             </CardHeader>
             <CardContent>
-              <div className="text-center py-8 text-muted-foreground">
-                Applications content will be displayed here
-              </div>
+              <RecruiterApplicationsList />
             </CardContent>
           </Card>
         </TabsContent>

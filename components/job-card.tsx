@@ -12,6 +12,7 @@ interface JobCardProps {
   salary: string
   postedDays: number
   logo: string
+  image?: string
   detailed?: boolean
 }
 
@@ -24,13 +25,20 @@ export default function JobCard({
   salary,
   postedDays,
   logo,
+  image,
   detailed = false,
 }: JobCardProps) {
   return (
     <div className="border rounded-lg p-4 hover:shadow-md transition">
       <div className="flex items-start gap-4">
         <div className="flex-shrink-0">
-          <Image src={logo || "/placeholder.svg"} alt={company} width={50} height={50} className="rounded-full" />
+          <Image 
+            src={image || logo || "/placeholder.svg"} 
+            alt={company} 
+            width={50} 
+            height={50} 
+            className="rounded-full object-cover" 
+          />
         </div>
 
         <div className="flex-grow">
