@@ -86,7 +86,7 @@ export default function JobDetailsPage({ params }: JobDetailsPageProps) {
       {/* Job Header */}
       <section className="container mx-auto px-4 md:px-6 pb-8">
         <div className="flex flex-col md:flex-row gap-4 items-start md:items-center">
-          <div className="flex-shrink-0">
+          {/* <div className="flex-shrink-0">
             <Image
               src={job.companyLogo || "/placeholder.svg"}
               alt={job.company}
@@ -94,7 +94,7 @@ export default function JobDetailsPage({ params }: JobDetailsPageProps) {
               height={60}
               className="rounded-full border"
             />
-          </div>
+          </div> */}
           <div className="flex-grow">
             <h1 className="text-2xl font-bold">{job.title}</h1>
             <p className="text-gray-600">{job.company}</p>
@@ -108,7 +108,7 @@ export default function JobDetailsPage({ params }: JobDetailsPageProps) {
       </section>
 
       {/* Job Image */}
-      {job.image && (
+      {/* {job.image && (
         <section className="container mx-auto px-4 md:px-6 pb-8">
           <div className="w-full">
             <Image
@@ -120,7 +120,7 @@ export default function JobDetailsPage({ params }: JobDetailsPageProps) {
             />
           </div>
         </section>
-      )}
+      )} */}
 
       {/* Job Content */}
       <section className="container mx-auto px-4 md:px-6 py-8">
