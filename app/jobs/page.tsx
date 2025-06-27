@@ -111,6 +111,7 @@ export default function JobsPage() {
                           salary={salaryString}
                           postedDays={job.postedDays || 0}
                           logo={job.companyLogo || "/placeholder.svg?height=40&width=40"}
+                          image={job.image}
                           detailed
                         />
                       )

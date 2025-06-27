@@ -10,7 +10,7 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@
 import { Card, CardContent, CardDescription, CardFooter, CardHeader, CardTitle } from "@/components/ui/card"
 import { Label } from "@/components/ui/label"
 import { Switch } from "@/components/ui/switch"
-import { Loader2, Plus, Trash2 } from "lucide-react"
+import { Loader2, Plus, Trash2, Upload, X } from "lucide-react"
 import { useToast } from "@/components/ui/use-toast"
 import { JobLocation, JobCategory, JobType, ExperienceLevel } from "@/types/enums"
 
@@ -18,6 +18,7 @@ export default function NewJobPage() {
   const router = useRouter()
   const { toast } = useToast()
   const [isSubmitting, setIsSubmitting] = useState(false)
+  const [isUploading, setIsUploading] = useState(false)
   const [requirements, setRequirements] = useState<string[]>([""])
   const [benefits, setBenefits] = useState<string[]>([""])
   const [responsibilities, setResponsibilities] = useState<string[]>([""])
@@ -34,6 +35,7 @@ export default function NewJobPage() {
     applicationUrl: "",
     featured: false,
     experienceLevel: "Mid Level",
+    image: "",
   })
 
   const handleAddRequirement = () => {
@@ -109,6 +111,67 @@ export default function NewJobPage() {
     setFormData(prev => ({ ...prev, [name]: value }))
   }
 
+  const handleImageUpload = async (e: React.ChangeEvent<HTMLInputElement>) => {
+    const file = e.target.files?.[0]
+    if (!file) return
+
+    // Validate file type
+    const allowedTypes = ["image/jpeg", "image/jpg", "image/png", "image/webp"]
+    if (!allowedTypes.includes(file.type)) {
+      toast({
+        title: "Invalid file type",
+        description: "Please upload a JPEG, PNG, or WebP image",
+        variant: "destructive",
+      })
+      return
+    }
+
+    // Validate file size (5MB max)
+    if (file.size > 5 * 1024 * 1024) {
+      toast({
+        title: "File too large",
+        description: "Image must be less than 5MB",
+        variant: "destructive",
+      })
+      return
+    }
+
+    setIsUploading(true)
+    try {
+      const formData = new FormData()
+      formData.append("file", file)
+
+      const response = await fetch("/api/upload", {
+        method: "POST",
+        body: formData,
+      })
+
+      const data = await response.json()
+
+      if (!response.ok) {
+        throw new Error(data.error || "Failed to upload image")
+      }
+
+      setFormData(prev => ({ ...prev, image: data.url }))
+      toast({
+        title: "Image uploaded successfully",
+        description: "Your job image has been uploaded",
+      })
+    } catch (error) {
+      toast({
+        title: "Upload failed",
+        description: error instanceof Error ? error.message : "Failed to upload image",
+        variant: "destructive",
+      })
+    } finally {
+      setIsUploading(false)
+    }
+  }
+
+  const removeImage = () => {
+    setFormData(prev => ({ ...prev, image: "" }))
+  }
+
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault()
     setIsSubmitting(true)
@@ -140,6 +203,7 @@ export default function NewJobPage() {
       }
 
       console.log('Submitting job data:', jobData)
+      console.log('Image field value:', formData.image)
 
       const response = await fetch("/api/jobs", {
         method: "POST",
@@ -154,6 +218,8 @@ export default function NewJobPage() {
 
       if (!response.ok) {
         console.error('API Error Response:', data);
+        console.error('Response status:', response.status);
+        console.error('Response headers:', response.headers);
         let errorMessage = "Failed to create job"
         if (data.error) {
           if (Array.isArray(data.error) && data.error.length > 0) {
@@ -217,6 +283,58 @@ export default function NewJobPage() {
                     onChange={handleInputChange}
                     required
                   />
+                </div>
+              </div>
+
+              <div className="space-y-2">
+                <Label htmlFor="image">Job Image (Optional)</Label>
+                <div className="space-y-4">
+                  {formData.image ? (
+                    <div className="relative">
+                      <img 
+                        src={formData.image} 
+                        alt="Job preview" 
+                        className="w-full h-48 object-cover rounded-lg border"
+                      />
+                      <Button
+                        type="button"
+                        variant="destructive"
+                        size="icon"
+                        className="absolute top-2 right-2"
+                        onClick={removeImage}
+                      >
+                        <X className="h-4 w-4" />
+                      </Button>
+                    </div>
+                  ) : (
+                    <div className="border-2 border-dashed border-gray-300 rounded-lg p-6 text-center">
+                      <Upload className="mx-auto h-12 w-12 text-gray-400" />
+                      <div className="mt-2">
+                        <Label htmlFor="image-upload" className="cursor-pointer">
+                          <span className="text-sm font-medium text-gray-600">
+                            Click to upload an image
+                          </span>
+                          <span className="text-xs text-gray-500 block mt-1">
+                            PNG, JPG, WebP up to 5MB
+                          </span>
+                        </Label>
+                        <Input
+                          id="image-upload"
+                          type="file"
+                          accept="image/*"
+                          onChange={handleImageUpload}
+                          disabled={isUploading}
+                          className="hidden"
+                        />
+                      </div>
+                    </div>
+                  )}
+                  {isUploading && (
+                    <div className="flex items-center justify-center">
+                      <Loader2 className="h-4 w-4 animate-spin mr-2" />
+                      <span className="text-sm text-gray-600">Uploading image...</span>
+                    </div>
+                  )}
                 </div>
               </div>
 

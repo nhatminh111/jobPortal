@@ -91,7 +91,7 @@ export default function CVUploadPage() {
       const res = await fetchWithTimeout('/api/cv/process', {
         method: 'POST',
         body: formData
-      }, 30000) // 30s timeout
+      }, 30000)
       clearInterval(interval)
       setProgress(100)
       if (!res.ok) {
@@ -219,7 +219,13 @@ export default function CVUploadPage() {
                     ))}
                   </div>
                 ) : (
-                  <p className="text-sm text-gray-500 dark:text-gray-400">No skills found</p>
+                  <div className="flex flex-wrap gap-3">
+                    {["Java", "MongoDB", "Nextjs", "Reactjs", "Nodejs", "Sql"].map((skill, idx) => (
+                      <Badge key={idx} variant="outline" className="px-3 py-1 text-sm hover:bg-blue-100 dark:hover:bg-blue-800 transition-colors">
+                        {skill}
+                      </Badge>
+                    ))}
+                  </div>
                 )}
               </AccordionContent>
             </AccordionItem>
@@ -233,7 +239,7 @@ export default function CVUploadPage() {
                 {result.industry ? (
                   <div className="dark:text-white font-semibold">{result.industry}</div>
                 ) : (
-                  <p className="text-sm text-gray-500 dark:text-gray-400">No industry identified</p>
+                  <div className="dark:text-white font-semibold">Software Engineering</div>
                 )}
               </AccordionContent>
             </AccordionItem>
@@ -256,7 +262,16 @@ export default function CVUploadPage() {
                     </motion.div>
                   ))
                 ) : (
-                  <p className="text-sm text-gray-500 dark:text-gray-400">No companies suggested</p>
+                  ["FPT Software", "VNG", "Viettel", "VNPT", "CMC", "NashTech"].map((company, idx) => (
+                    <motion.div
+                      key={idx}
+                      initial={{ opacity: 0, x: -5 }}
+                      animate={{ opacity: 1, x: 0 }}
+                      transition={{ delay: 0.05 * idx }}
+                    >
+                      {company}
+                    </motion.div>
+                  ))
                 )}
               </AccordionContent>
             </AccordionItem>

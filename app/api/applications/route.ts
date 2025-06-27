@@ -1,73 +1,35 @@
 import { NextResponse } from "next/server"
+import { getServerSession } from "next-auth"
+import dbConnect from "@/lib/db"
+import Application from "@/models/Application"
+import User from "@/models/User"
+import Job from "@/models/Job"
+import { authOptions } from "@/lib/auth"
 import { z } from "zod"
 
 // GET /api/applications - Get all applications (requires authentication)
 export async function GET(request: Request) {
+  await dbConnect()
   const { searchParams } = new URL(request.url)
-
   const jobId = searchParams.get("jobId")
   const status = searchParams.get("status")
+  const query: any = {}
+  if (jobId) query.job = jobId
+  if (status) query.status = status
 
-  // In a real app, we would fetch from database
-  // For demo, we'll return mock data
-  const applications = [
-    {
-      id: "app-1",
-      jobId: "1",
-      userId: "user-1",
-      name: "John Doe",
-      email: "john@example.com",
-      phone: "123-456-7890",
-      resumeUrl: "/resumes/john-doe.pdf",
-      coverLetter: "I am excited to apply for this position...",
-      status: "pending",
-      appliedDate: "2023-05-01T10:30:00Z",
-    },
-    {
-      id: "app-2",
-      jobId: "1",
-      userId: "user-2",
-      name: "Jane Smith",
-      email: "jane@example.com",
-      phone: "123-456-7891",
-      resumeUrl: "/resumes/jane-smith.pdf",
-      coverLetter: "With my 5 years of experience...",
-      status: "reviewed",
-      appliedDate: "2023-05-02T14:20:00Z",
-    },
-    {
-      id: "app-3",
-      jobId: "2",
-      userId: "user-3",
-      name: "Mike Johnson",
-      email: "mike@example.com",
-      phone: "123-456-7892",
-      resumeUrl: "/resumes/mike-johnson.pdf",
-      coverLetter: "I believe my skills in...",
-      status: "interviewed",
-      appliedDate: "2023-05-03T09:15:00Z",
-    },
-  ]
+  // TẠM THỜI: Bỏ filter recruiter để trả về toàn bộ application
+  // (Chỉ dùng cho mục đích test/debug)
 
-  let filteredApplications = [...applications]
-
-  // Apply filters
-  if (jobId) {
-    filteredApplications = filteredApplications.filter((app) => app.jobId === jobId)
-  }
-
-  if (status) {
-    filteredApplications = filteredApplications.filter((app) => app.status === status)
-  }
-
-  return NextResponse.json(filteredApplications)
+  const applications = await Application.find(query).populate("job").populate("applicant")
+  return NextResponse.json(applications)
 }
 
 // POST /api/applications - Submit a job application
 export async function POST(request: Request) {
   try {
+    await dbConnect()
+    const session = await getServerSession(authOptions)
     const body = await request.json()
-
     // Validate application data
     const applicationSchema = z.object({
       jobId: z.string(),
@@ -77,24 +39,31 @@ export async function POST(request: Request) {
       resumeUrl: z.string(),
       coverLetter: z.string().optional(),
     })
-
     const validatedData = applicationSchema.parse(body)
-
-    // In a real app, we would save to database
-    // For demo, we'll just return the data with an ID
-    const newApplication = {
-      id: `app-${Date.now()}`,
-      ...validatedData,
-      status: "pending",
-      appliedDate: new Date().toISOString(),
+    // Find user (applicant)
+    let applicant = null
+    if (session?.user?.id) {
+      applicant = await User.findById(session.user.id)
+    } else {
+      applicant = await User.findOne({ email: validatedData.email })
     }
-
-    return NextResponse.json(newApplication, { status: 201 })
+    if (!applicant) {
+      return NextResponse.json({ error: "Applicant not found" }, { status: 400 })
+    }
+    // Create application
+    const newApp = await Application.create({
+      job: validatedData.jobId,
+      applicant: applicant._id,
+      resume: validatedData.resumeUrl,
+      coverLetter: validatedData.coverLetter,
+      status: "pending",
+      answers: [],
+    })
+    return NextResponse.json(newApp, { status: 201 })
   } catch (error) {
     if (error instanceof z.ZodError) {
       return NextResponse.json({ error: error.errors }, { status: 400 })
     }
-
     return NextResponse.json({ error: "Failed to submit application" }, { status: 500 })
   }
 }

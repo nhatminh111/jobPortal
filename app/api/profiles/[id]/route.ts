@@ -4,9 +4,9 @@ import User from "@/models/User";
 import dbConnect from "@/lib/db";
 import { UserRole } from "@/types/enums";
 
-export async function GET(request: NextRequest, { params }: { params: { id: string } }) {
+export async function GET(request: NextRequest, { params }: { params: Promise<{ id: string }> }) {
     try {
-        const userId = await params.id;
+        const { id: userId } = await params;
         await dbConnect()
 
         let profile = await Profile.findOne({ user: userId }).populate("user", "name email role");
@@ -34,17 +34,17 @@ export async function GET(request: NextRequest, { params }: { params: { id: stri
     }
 }
 
-export async function PUT(request: NextRequest, { params }: { params: { id: string } }) {
+export async function PUT(request: NextRequest, { params }: { params: Promise<{ id: string }> }) {
     try {
-        const userId = await params.id;
+        const { id: userId } = await params;
         const profileData = await request.json();
         await dbConnect();
 
         // Update profile
         const updatedProfile = await Profile.findOneAndUpdate(
             { user: userId },
-            profileData,
-            { new: true, runValidators: true }
+            { $set: profileData },
+            { new: true }
         ).populate("user", "name email role");
 
         if (!updatedProfile) {

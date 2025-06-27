@@ -11,6 +11,8 @@ import RelatedJobs from "@/components/jobs/related-jobs"
 import { useJob } from "@/hooks/useJobs"
 import { useToast } from "@/components/ui/use-toast"
 import type { Job } from "@/types/interfaces"
+import { useState } from "react"
+import ApplyJobModal from "@/components/jobs/apply-job-modal"
 
 interface JobDetailsPageProps {
   params: {
@@ -21,6 +23,7 @@ interface JobDetailsPageProps {
 export default function JobDetailsPage({ params }: JobDetailsPageProps) {
   const { toast } = useToast()
   const { job, isLoading, error } = useJob(params.id)
+  const [showApplyModal, setShowApplyModal] = useState(false)
 
   if (isLoading) {
     return (
@@ -97,10 +100,27 @@ export default function JobDetailsPage({ params }: JobDetailsPageProps) {
             <p className="text-gray-600">{job.company}</p>
           </div>
           <div className="mt-4 md:mt-0">
-            <Button className="bg-teal-500 hover:bg-teal-600">Apply Job</Button>
+            <Button className="bg-teal-500 hover:bg-teal-600" onClick={() => setShowApplyModal(true)}>
+              Apply Job
+            </Button>
           </div>
         </div>
       </section>
+
+      {/* Job Image */}
+      {job.image && (
+        <section className="container mx-auto px-4 md:px-6 pb-8">
+          <div className="w-full">
+            <Image
+              src={job.image}
+              alt={`${job.title} at ${job.company}`}
+              width={800}
+              height={400}
+              className="w-full h-64 md:h-96 object-cover rounded-lg"
+            />
+          </div>
+        </section>
+      )}
 
       {/* Job Content */}
       <section className="container mx-auto px-4 md:px-6 py-8">
@@ -348,6 +368,8 @@ export default function JobDetailsPage({ params }: JobDetailsPageProps) {
         <h2 className="text-2xl font-bold mb-6">Related Jobs</h2>
         <RelatedJobs currentJobId={job.id} category={job.category} />
       </section>
+
+      <ApplyJobModal open={showApplyModal} onOpenChange={setShowApplyModal} jobId={job.id} />
     </main>
   )
 }

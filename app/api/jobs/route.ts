@@ -3,6 +3,8 @@ import { z } from "zod"
 import Job from "@/models/Job"
 import dbConnect from "@/lib/db"
 import { validateJob } from "@/utils/validators"
+import { getServerSession } from "next-auth/next"
+import { authOptions } from "@/app/api/auth/[...nextauth]/route"
 
 // GET /api/jobs - Get all jobs with optional filtering
 export async function GET(req: NextRequest) {
@@ -79,13 +81,18 @@ export async function GET(req: NextRequest) {
 export async function POST(request: Request) {
   try {
     await dbConnect()
+    const session = await getServerSession(authOptions)
     const body = await request.json()
 
-    const { data: validatedData, errors } = validateJob(body)
+    if (!session?.user?.id) {
+      return NextResponse.json({ error: "Unauthorized" }, { status: 401 })
+    }
+    // Gán recruiter là user id của recruiter hiện tại
+    const jobData = { ...body, recruiter: session.user.id }
+    const { data: validatedData, errors } = validateJob(jobData)
     if (errors) {
       return NextResponse.json({ error: errors }, { status: 400 })
     }
-
     const newJob = await Job.create(validatedData)
 
     return NextResponse.json(newJob, { status: 201 })
