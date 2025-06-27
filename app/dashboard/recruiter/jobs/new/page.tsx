@@ -287,9 +287,9 @@ export default function NewJobPage() {
               </div>
 
               <div className="space-y-2">
-                <Label htmlFor="image">Job Image (Optional)</Label>
+              
                 <div className="space-y-4">
-                  {formData.image ? (
+                  {/* {formData.image ? (
                     <div className="relative">
                       <img 
                         src={formData.image} 
@@ -334,7 +334,7 @@ export default function NewJobPage() {
                       <Loader2 className="h-4 w-4 animate-spin mr-2" />
                       <span className="text-sm text-gray-600">Uploading image...</span>
                     </div>
-                  )}
+                  )} */}
                 </div>
               </div>
 

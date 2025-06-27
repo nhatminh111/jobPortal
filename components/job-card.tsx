@@ -31,7 +31,7 @@ export default function JobCard({
   return (
     <div className="border rounded-lg p-4 hover:shadow-md transition">
       <div className="flex items-start gap-4">
-        <div className="flex-shrink-0">
+        {/* <div className="flex-shrink-0">
           <Image 
             src={image || logo || "/placeholder.svg"} 
             alt={company} 
@@ -39,7 +39,7 @@ export default function JobCard({
             height={50} 
             className="rounded-full object-cover" 
           />
-        </div>
+        </div> */}
 
         <div className="flex-grow">
           <div className="flex justify-between items-start">
