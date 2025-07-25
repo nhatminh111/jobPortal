@@ -18,60 +18,88 @@ import {
   Area,
 } from "recharts"
 import { Users, Briefcase, FileText, DollarSign, TrendingUp, TrendingDown } from "lucide-react"
+import { Text } from 'recharts';
 
 // Mock statistics data
 const userGrowthData = [
-  { name: "Jan", jobSeekers: 850, recruiters: 120 },
-  { name: "Feb", jobSeekers: 940, recruiters: 140 },
-  { name: "Mar", jobSeekers: 1050, recruiters: 160 },
-  { name: "Apr", jobSeekers: 1200, recruiters: 190 },
-  { name: "May", jobSeekers: 1350, recruiters: 210 },
-  { name: "Jun", jobSeekers: 1500, recruiters: 240 },
-  { name: "Jul", jobSeekers: 1650, recruiters: 270 },
+  { name: "Jan", users: 0 },
+  { name: "Feb", users: 0 },
+  { name: "Mar", users: 0 },
+  { name: "Apr", users: 0 },
+  { name: "May", users: 0 },
+  { name: "Jun", users: 10 },
+  { name: "Jul", users: 100 },
 ]
 
 const jobPostsData = [
-  { name: "Jan", jobs: 320 },
-  { name: "Feb", jobs: 380 },
-  { name: "Mar", jobs: 420 },
-  { name: "Apr", jobs: 450 },
-  { name: "May", jobs: 520 },
-  { name: "Jun", jobs: 580 },
-  { name: "Jul", jobs: 620 },
+  { name: "Jan", jobs: 0 },
+  { name: "Feb", jobs: 0 },
+  { name: "Mar", jobs: 0 },
+  { name: "Apr", jobs: 0},
+  { name: "May", jobs: 0 },
+  { name: "Jun", jobs: 10 },
+  { name: "Jul", jobs: 30 },
 ]
 
 const applicationData = [
-  { name: "Jan", applications: 1200 },
-  { name: "Feb", applications: 1400 },
-  { name: "Mar", applications: 1600 },
-  { name: "Apr", applications: 1800 },
-  { name: "May", applications: 2200 },
-  { name: "Jun", applications: 2500 },
-  { name: "Jul", applications: 2800 },
+  { name: "Jan", applications: 0 },
+  { name: "Feb", applications: 0 },
+  { name: "Mar", applications: 0 },
+  { name: "Apr", applications: 0 },
+  { name: "May", applications: 0 },
+  { name: "Jun", applications: 100 },
+  { name: "Jul", applications: 300 },
 ]
 
 const categoryDistributionData = [
-  { name: "Technology", value: 2340 },
-  { name: "Healthcare", value: 1250 },
-  { name: "Education", value: 980 },
-  { name: "Finance", value: 1120 },
-  { name: "Marketing", value: 860 },
-  { name: "Sales", value: 720 },
-  { name: "Customer Service", value: 680 },
-  { name: "Administrative", value: 800 },
+  { name: "Editor", value: 8 },
+  { name: "Marketing Intern", value: 7 },
+  { name: "Marketing Executive", value: 6 },
+  { name: "Content Creator", value: 10 },
+  { name: "Content Writer", value: 9 },
+  { name: "Other", value: 40 },
 ]
 
 const COLORS = ["#0088FE", "#00C49F", "#FFBB28", "#FF8042", "#8884d8", "#82ca9d", "#ffc658", "#8dd1e1"]
 
 const revenueData = [
-  { name: "Jan", revenue: 18500 },
-  { name: "Feb", revenue: 21200 },
-  { name: "Mar", revenue: 24500 },
-  { name: "Apr", revenue: 26800 },
-  { name: "May", revenue: 29400 },
-  { name: "Jun", revenue: 32400 },
-  { name: "Jul", revenue: 35600 },
+  { name: "Jan", revenue: 0 },
+  { name: "Feb", revenue: 0 },
+  { name: "Mar", revenue: 0 },
+  { name: "Apr", revenue: 0 },
+  { name: "May", revenue: 0 },
+  { name: "Jun", revenue: 5 },
+  { name: "Jul", revenue: 5 },
 ]
+
+// Thêm type cho props của renderCustomizedLabel
+interface PieLabelProps {
+  cx: number;
+  cy: number;
+  midAngle: number;
+  innerRadius: number;
+  outerRadius: number;
+  percent: number;
+  index: number;
+  name: string;
+}
+
+function renderCustomizedLabel({ cx, cy, midAngle, innerRadius, outerRadius, percent, index, name }: PieLabelProps) {
+  const RADIAN = Math.PI / 180;
+  const radius = outerRadius + 24;
+  const x = cx + radius * Math.cos(-midAngle * RADIAN);
+  const y = cy + radius * Math.sin(-midAngle * RADIAN);
+  return (
+    <text x={x} y={y} fill="#333" textAnchor={x > cx ? 'start' : 'end'} dominantBaseline="central" fontSize={13}>
+      {`${name}: ${(percent * 100).toFixed(0)}%`}
+    </text>
+  );
+}
+
+// Thêm hàm tính phần trăm cho legend
+function getPercent(value: number, total: number) {
+  return ((value / total) * 100).toFixed(0);
+}
 
 export default function AdminStatisticsTab() {
   return (
@@ -82,10 +110,10 @@ export default function AdminStatisticsTab() {
             <div className="flex items-center justify-between">
               <div>
                 <p className="text-sm font-medium text-gray-500">Total Users</p>
-                <h3 className="text-2xl font-bold mt-1">15,420</h3>
+                <h3 className="text-2xl font-bold mt-1">110</h3>
                 <div className="flex items-center mt-1 text-xs text-green-600">
                   <TrendingUp className="h-3 w-3 mr-1" />
-                  <span>+12% from last month</span>
+                  <span>+5% from last month</span>
                 </div>
               </div>
               <div className="bg-blue-100 p-3 rounded-full">
@@ -100,10 +128,10 @@ export default function AdminStatisticsTab() {
             <div className="flex items-center justify-between">
               <div>
                 <p className="text-sm font-medium text-gray-500">Active Jobs</p>
-                <h3 className="text-2xl font-bold mt-1">5,230</h3>
+                <h3 className="text-2xl font-bold mt-1">40</h3>
                 <div className="flex items-center mt-1 text-xs text-green-600">
                   <TrendingUp className="h-3 w-3 mr-1" />
-                  <span>+8% from last month</span>
+                  <span>+10% from last month</span>
                 </div>
               </div>
               <div className="bg-teal-100 p-3 rounded-full">
@@ -118,7 +146,7 @@ export default function AdminStatisticsTab() {
             <div className="flex items-center justify-between">
               <div>
                 <p className="text-sm font-medium text-gray-500">Applications</p>
-                <h3 className="text-2xl font-bold mt-1">42,680</h3>
+                <h3 className="text-2xl font-bold mt-1">400</h3>
                 <div className="flex items-center mt-1 text-xs text-green-600">
                   <TrendingUp className="h-3 w-3 mr-1" />
                   <span>+15% from last month</span>
@@ -136,7 +164,7 @@ export default function AdminStatisticsTab() {
             <div className="flex items-center justify-between">
               <div>
                 <p className="text-sm font-medium text-gray-500">Revenue</p>
-                <h3 className="text-2xl font-bold mt-1">$285,600</h3>
+                <h3 className="text-2xl font-bold mt-1">$10</h3>
                 <div className="flex items-center mt-1 text-xs text-red-600">
                   <TrendingDown className="h-3 w-3 mr-1" />
                   <span>-3% from last month</span>
@@ -174,19 +202,11 @@ export default function AdminStatisticsTab() {
                   <Tooltip />
                   <Area
                     type="monotone"
-                    dataKey="jobSeekers"
+                    dataKey="users"
                     stackId="1"
                     stroke="#14b8a6"
                     fill="#14b8a6"
-                    name="Job Seekers"
-                  />
-                  <Area
-                    type="monotone"
-                    dataKey="recruiters"
-                    stackId="2"
-                    stroke="#8884d8"
-                    fill="#8884d8"
-                    name="Recruiters"
+                    name="Users"
                   />
                 </AreaChart>
               </ResponsiveContainer>
@@ -258,16 +278,16 @@ export default function AdminStatisticsTab() {
             <CardDescription>Distribution of jobs by category</CardDescription>
           </CardHeader>
           <CardContent>
-            <div className="h-80">
-              <ResponsiveContainer width="100%" height="100%">
+            <div className="h-80 flex flex-row items-center justify-center">
+              <ResponsiveContainer width={200} height={200}>
                 <PieChart>
                   <Pie
                     data={categoryDistributionData}
                     cx="50%"
                     cy="50%"
                     labelLine={false}
-                    label={({ name, percent }) => `${name}: ${(percent * 100).toFixed(0)}%`}
-                    outerRadius={80}
+                    label={false}
+                    outerRadius={90}
                     fill="#8884d8"
                     dataKey="value"
                   >
@@ -278,6 +298,15 @@ export default function AdminStatisticsTab() {
                   <Tooltip />
                 </PieChart>
               </ResponsiveContainer>
+              <div className="ml-6 flex flex-col gap-2">
+                {categoryDistributionData.map((entry, index) => (
+                  <div key={entry.name} className="flex items-center gap-2">
+                    <span style={{ width: 14, height: 14, background: COLORS[index % COLORS.length], display: 'inline-block', borderRadius: 3 }} />
+                    <span className="text-sm font-medium">{entry.name}</span>
+                    <span className="text-xs text-gray-500">{getPercent(entry.value, categoryDistributionData.reduce((a, b) => a + b.value, 0))}%</span>
+                  </div>
+                ))}
+              </div>
             </div>
           </CardContent>
         </Card>

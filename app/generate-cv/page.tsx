@@ -373,68 +373,80 @@ export default function GenerateCVPage() {
   }
 
   const handleGenerateWithAI = async () => {
-    if (!aiPrompt) {
+    if (!profile) {
       toast({
-        title: "Prompt Required",
-        description: "Please enter a prompt to generate your CV with AI.",
+        title: "No Profile Data",
+        description: "You need to complete your profile before using AI Resume Builder.",
         variant: "destructive",
-      })
-      return
+      });
+      return;
     }
 
-    if (!selectedTemplate) {
-      toast({
-        title: "Template Required",
-        description: "Please select a CV template first.",
-        variant: "destructive",
-      })
-      return
-    }
+    // Build lại sections từ profile (giống logic icon generate with ai)
+    const newSections = [
+      {
+        id: "personal",
+        title: "Personal Details",
+        fields: [
+          { id: "avatar", label: "Profile Picture", type: "file", placeholder: "Upload your profile picture", value: profile?.profilePicture || "" },
+          { id: "name", label: "Full Name", type: "text", placeholder: "John Doe", value: profile?.user?.name || "" },
+          { id: "email", label: "Email Address", type: "email", placeholder: "john@example.com", value: profile?.user?.email || "" },
+          { id: "phone", label: "Phone Number", type: "tel", placeholder: "+1 (555) 123-4567", value: profile?.phone || "" },
+          { id: "location", label: "Location", type: "text", placeholder: "New York, USA", value: profile?.location || "" },
+          { id: "summary", label: "Professional Summary", type: "textarea", placeholder: "A brief summary of your professional background and goals...", value: aiPrompt },
+        ],
+      },
+      {
+        id: "experience",
+        title: "Work Experience",
+        fields: profile?.experience?.length ? profile.experience.flatMap((exp: any, idx: number) => [
+          { id: `job-title-${idx+1}`, label: "Job Title", type: "text", placeholder: "Software Engineer", value: exp.title || "" },
+          { id: `company-${idx+1}`, label: "Company", type: "text", placeholder: "Acme Inc.", value: exp.company || "" },
+          { id: `location-${idx+1}`, label: "Location", type: "text", placeholder: "San Francisco, CA", value: exp.location || "" },
+          { id: `start-date-${idx+1}`, label: "Start Date", type: "date", placeholder: "2020-01", value: exp.startDate ? new Date(exp.startDate).toISOString().slice(0,7) : "" },
+          { id: `end-date-${idx+1}`, label: "End Date", type: "date", placeholder: "2023-01", value: exp.endDate ? new Date(exp.endDate).toISOString().slice(0,7) : "" },
+          { id: `description-${idx+1}`, label: "Description", type: "textarea", placeholder: "Describe your responsibilities and achievements...", value: exp.description || "" },
+        ]) : [
+          { id: "job-title-1", label: "Job Title", type: "text", placeholder: "Software Engineer", value: "" },
+          { id: "company-1", label: "Company", type: "text", placeholder: "Acme Inc.", value: "" },
+          { id: "location-1", label: "Location", type: "text", placeholder: "San Francisco, CA", value: "" },
+          { id: "start-date-1", label: "Start Date", type: "date", placeholder: "2020-01", value: "" },
+          { id: "end-date-1", label: "End Date", type: "date", placeholder: "2023-01", value: "" },
+          { id: "description-1", label: "Description", type: "textarea", placeholder: "Describe your responsibilities and achievements...", value: "" },
+        ],
+      },
+      {
+        id: "education",
+        title: "Education",
+        fields: profile?.education?.length ? profile.education.flatMap((edu: any, idx: number) => [
+          { id: "degree", label: "Degree", type: "text", placeholder: "Bachelor of Science in Computer Science", value: edu.degree || "" },
+          { id: "institution", label: "Institution", type: "text", placeholder: "University of Technology", value: edu.institution || "" },
+          { id: "location-edu", label: "Location", type: "text", placeholder: "Boston, MA", value: edu.location || "" },
+          { id: "start-date-edu", label: "Start Date", type: "date", placeholder: "2016-09", value: edu.startDate ? new Date(edu.startDate).toISOString().slice(0,7) : "" },
+          { id: "end-date-edu", label: "End Date", type: "date", placeholder: "2020-05", value: edu.endDate ? new Date(edu.endDate).toISOString().slice(0,7) : "" },
+        ]) : [
+          { id: "degree", label: "Degree", type: "text", placeholder: "Bachelor of Science in Computer Science", value: "" },
+          { id: "institution", label: "Institution", type: "text", placeholder: "University of Technology", value: "" },
+          { id: "location-edu", label: "Location", type: "text", placeholder: "Boston, MA", value: "" },
+          { id: "start-date-edu", label: "Start Date", type: "date", placeholder: "2016-09", value: "" },
+          { id: "end-date-edu", label: "End Date", type: "date", placeholder: "2020-05", value: "" },
+        ],
+      },
+      {
+        id: "skills",
+        title: "Skills",
+        fields: [
+          { id: "skills-list", label: "Skills", type: "textarea", placeholder: "List your skills separated by commas (e.g., JavaScript, React, Node.js, Project Management)", value: profile?.skills?.join(", ") || "" },
+        ],
+      },
+    ];
 
-    setIsGenerating(true)
-
-    try {
-      // Call the AI CV generation service
-      const result = await generateCV(
-        {
-          prompt: aiPrompt,
-          templateId: selectedTemplate.id,
-        },
-        true,
-      )
-
-      setGeneratedCV(result)
-
-      // Populate the form with AI-generated data
-      const aiData = result.data
-      setSections((prevSections) =>
-        prevSections.map((section) => {
-          if (aiData[section.id]) {
-            return {
-              ...section,
-              fields: section.fields.map((field) => {
-                const aiValue = aiData[section.id][field.id] || ""
-                return { ...field, value: aiValue }
-              }),
-            }
-          }
-          return section
-        }),
-      )
-
-      toast({
-        title: "CV Generated with AI",
-        description: "Your CV has been generated using AI. You can now edit, download, or share it.",
-      })
-    } catch (error) {
-      toast({
-        title: "AI Generation Failed",
-        description: "There was an error generating your CV with AI. Please try again.",
-        variant: "destructive",
-      })
-    } finally {
-      setIsGenerating(false)
-    }
+    setSections(newSections);
+    setActiveTab("cv-template");
+    toast({
+      title: "Auto-filled from your profile!",
+      description: "You can review and edit your CV before downloading.",
+    });
   }
 
   const handleDownloadCV = async () => {
